@@ -1,333 +1,206 @@
 # Healthcare Assistant - Project Design
 
-> **Purpose**
->
-> This document serves as the single source of truth for the backend design of the Healthcare Assistant project.
-> It will be continuously updated as new requirements are discovered or existing requirements change.
->
-> **Rule:** No Django implementation should be done until the relevant section of this document is reasonably finalized.
+## Project Overview
+
+Healthcare Assistant is a Django REST Framework application that allows patients to securely manage their medical information and use AI to understand their medical documents in their preferred language.
 
 ---
 
-# Project Information
+# Technology Stack
 
-## Project Name
-
-Healthcare Assistant
-
-## Tech Stack
-
-Backend
-- Django
-- Django REST Framework (Planned)
-- PostgreSQL
-
-Language
-- Python
-
-Version Control
-- Git
-
-Status
-- 🚧 Under Development
+- Backend: Django
+- API Framework: Django REST Framework
+- Database: PostgreSQL
+- Authentication: JWT
+- API Testing: Postman
+- Version Control: Git
 
 ---
 
-# Project Overview
+# Current Progress
 
-## Goal
+## Milestone 1 (Completed)
 
-> TBD
+### User Module
 
-## Problem Statement
+### Features
 
-> TBD
-
-## Scope
-
-### Included
-
-- Patient Registration
+- User Registration
 - Login
-- Profile Management
-- Language Preference
-- Medical Document Upload
-- CRUD APIs
+- JWT Authentication
+- View Profile
+- Update Profile
+- Deactivate Account
 
-### Excluded
+### User Model
 
-> TBD
+Fields
 
----
+- first_name
+- last_name
+- dob
+- gender
+- email
+- phone
+- language_preference
+- profile_picture
 
-# Functional Requirements
+### APIs
 
-## Confirmed Requirements
+POST /api/register/
 
-- [ ] Patient Registration
-- [ ] Login
-- [ ] Authentication
-- [ ] Profile Management
-- [ ] Medical Document Upload
-- [ ] CRUD APIs
-- [ ] Language Preference
+POST /api/login/
 
-## Pending Confirmation
+GET /api/profile/
 
-- [ ] Doctor Module
-- [ ] Appointment Module
-- [ ] Admin Dashboard
-- [ ] Notifications
-- [ ] Email Verification
-- [ ] Password Reset
+PATCH /api/profile/
+
+POST /api/deactivate/
 
 ---
 
-# Non-Functional Requirements
+# Milestone 2
 
-Performance
-- TBD
+## Medical Document Module
 
-Security
-- TBD
+### Objective
 
-Scalability
-- TBD
+Allow authenticated patients to upload and manage medical documents.
 
-Availability
-- TBD
+Initially only image uploads are supported.
 
 ---
 
-# User Roles
+## Features
 
-## Confirmed
-
-None yet.
-
-## Possible Roles
-
-- Patient
-- Doctor
-- Admin
-
-Status
-
-🚧 Pending Confirmation
+- Upload document
+- View uploaded documents
+- View one document
+- Delete document (Future)
 
 ---
 
-# Entity Identification
+## MedicalDocument Table
 
-This section lists every real-world object that the application stores.
+Fields
 
-| Entity | Status | Notes |
-|---------|--------|------|
-| User | Pending | |
-| Patient | Pending | |
-| Doctor | Pending | |
-| MedicalDocument | Pending | |
-| LanguagePreference | Pending | |
-| Appointment | Pending | |
+- id
+- user (ForeignKey → User)
+- document_name
+- document_type
+- file
+- uploaded_at
 
 ---
 
-# Database Design
+## Relationship
+
+User
+
+↓
+
+MedicalDocument
+
+One User
+
+↓
+
+Many Medical Documents
+
+Each Medical Document belongs to exactly one User.
 
 ---
 
-## Entity: User
+## Planned APIs
 
-### Purpose
+POST /api/documents/
 
-TBD
-
-### Fields
-
-| Field | Type | Required | Unique | Notes |
-|--------|------|----------|--------|------|
-
-### Relationships
-
-None
-
-### Questions
-
--
+Upload document
 
 ---
 
-## Entity: Patient
+GET /api/documents/
 
-### Purpose
-
-TBD
-
-### Fields
-
-| Field | Type | Required | Unique | Notes |
-|--------|------|----------|--------|------|
-
-### Relationships
-
-None
-
-### Questions
-
--
+List all uploaded documents of logged-in user
 
 ---
 
-## Entity: MedicalDocument
+GET /api/documents/<id>/
 
-### Purpose
-
-TBD
-
-### Fields
-
-| Field | Type | Required | Unique | Notes |
-|--------|------|----------|--------|------|
-
-### Relationships
-
-None
-
-### Questions
-
--
+Retrieve one uploaded document
 
 ---
 
-# Relationship Design
+DELETE /api/documents/<id>/
 
-Status
-
-🚧 Draft
-
-Diagram
-
-TBD
+Delete uploaded document (Future)
 
 ---
 
-# Business Rules
+# Future Modules
 
-## Confirmed
+## OCR
 
-None
-
-## Pending
-
-- Can one patient upload multiple documents?
-- Can one patient have multiple profiles?
-- Is phone number unique?
-- Is email mandatory?
-- Allowed document formats?
-- Maximum upload size?
+Extract text from uploaded image.
 
 ---
 
-# Authentication Design
+## AI Processing
 
-Status
-
-🚧 Pending
-
-Authentication Method
-
-TBD
-
-Authorization
-
-TBD
+- Clean extracted text
+- Understand prescription
+- Generate structured output
 
 ---
 
-# API Design
+## Translation
 
-Status
-
-🚧 Not Started
-
-| Endpoint | Method | Status |
-|----------|--------|--------|
+Translate extracted text into patient's preferred language.
 
 ---
 
-# Folder Structure
+## Voice Output
 
-Current
-
-```text
-HealthcareAssistant/
-│
-├── config/
-├── my_app/
-├── docs/
-│   └── PROJECT_DESIGN.md
-├── manage.py
-└── requirements.txt
-```
-
-Future
-
-```text
-HealthcareAssistant/
-│
-├── config/
-├── accounts/
-├── patients/
-├── documents/
-├── common/
-├── docs/
-│   └── PROJECT_DESIGN.md
-├── manage.py
-└── requirements.txt
-```
+Generate speech in preferred language.
 
 ---
 
-# Design Decisions
+# Overall Application Flow
 
-| Date | Decision | Reason |
-|------|----------|--------|
-| 2026-07-28 | Use Django | Team decision |
-| 2026-07-28 | Use PostgreSQL | Team decision |
-| 2026-07-28 | Use pip | Team consistency |
+Patient
 
----
+↓
 
-# Questions for Mentor
+Register
 
-- TBD
+↓
 
----
+Login
 
-# TODO
+↓
 
-## High Priority
+JWT Authentication
 
-- [ ] Gather complete project requirements
-- [ ] Identify all entities
-- [ ] Design relationships
-- [ ] Finalize database schema
+↓
 
-## Medium Priority
+Upload Medical Document
 
-- [ ] Design APIs
-- [ ] Authentication flow
-- [ ] Folder restructuring
+↓
 
-## Low Priority
+Store Image
 
-- [ ] Deployment planning
-- [ ] Performance optimization
+↓
 
----
+OCR
 
-# Change Log
+↓
 
-## 2026-07-28
+AI Processing
 
-- Initial project design document created.
+↓
+
+Translation
+
+↓
+
+Voice Output
