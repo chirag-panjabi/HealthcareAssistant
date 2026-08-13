@@ -1,0 +1,35 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import RequireAuth from "./components/RequireAuth";
+import Layout from "./components/Layout";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Documents from "./pages/Documents";
+import Understand from "./pages/Understand";
+import Profile from "./pages/Profile";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        <Route
+          element={
+            <RequireAuth>
+              <Layout />
+            </RequireAuth>
+          }
+        >
+          <Route path="/documents" element={<Documents />} />
+          <Route path="/understand" element={<Understand />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+
+        <Route path="/" element={<Navigate to="/documents" replace />} />
+        <Route path="*" element={<Navigate to="/documents" replace />} />
+      </Routes>
+    </AuthProvider>
+  );
+}

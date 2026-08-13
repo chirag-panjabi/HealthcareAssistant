@@ -1,0 +1,80 @@
+:root {
+  /* Color — grounded in chart paper, ink, and the red of a prescription stamp */
+  --paper: #eef1e9;
+  --paper-raised: #f8f9f3;
+  --paper-tab: #e2e6d9;
+  --ink: #172420;
+  --ink-soft: #4c5c54;
+  --ink-faint: #8a9a90;
+  --teal: #1f4b45;
+  --teal-deep: #10302b;
+  --teal-tint: #dde8e3;
+  --stamp: #a53d2e;
+  --stamp-soft: rgba(165, 61, 46, 0.1);
+  --stamp-line: rgba(165, 61, 46, 0.55);
+  --sage: #55836d;
+  --sage-tint: #e2ebe2;
+  --border: #d3d6c6;
+  --border-soft: #e3e5d8;
+  --shadow-tab: 0 1px 0 rgba(23, 36, 32, 0.06);
+
+  --font-display: "Fraunces", "Iowan Old Style", serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--teal-deep);
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font-family: var(--font-body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

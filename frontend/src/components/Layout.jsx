@@ -1,0 +1,49 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+const TABS = [
+  { to: "/documents", label: "Documents", num: "01" },
+  { to: "/understand", label: "Understand", num: "02" },
+  { to: "/profile", label: "Profile", num: "03" },
+];
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">H</div>
+          <div className="brand-name">Chart</div>
+        </div>
+
+        <nav className="tab-nav">
+          {TABS.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              className={({ isActive }) => `tab-link${isActive ? " active" : ""}`}
+            >
+              <span className="tab-num">{tab.num}</span>
+              {tab.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="sidebar-foot">
+          <div className="user-chip">
+            {user ? `${user.first_name || user.username}` : "..."}
+          </div>
+          <button className="link-button" onClick={logout}>
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
