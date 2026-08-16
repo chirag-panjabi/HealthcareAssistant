@@ -20,6 +20,15 @@ export function clearTokens() {
   localStorage.removeItem(REFRESH_KEY);
 }
 
+export function getFileUrl(fileUrl) {
+  if (!fileUrl) return "";
+  if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
+    return fileUrl;
+  }
+  const backendBase = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
+  return `${backendBase}${fileUrl.startsWith("/") ? "" : "/"}${fileUrl}`;
+}
+
 class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
@@ -80,6 +89,16 @@ export const api = {
     return request("/documents/upload/", { method: "POST", body: form, isForm: true });
   },
   deleteDocument: (id) => request(`/documents/${id}/delete/`, { method: "DELETE" }),
+  processDocument: (id, targetLanguage) =>
+    request(`/documents/${id}/process/`, {
+      method: "POST",
+      body: { target_language: targetLanguage },
+    }),
+  translateDocument: (id, targetLanguage) =>
+    request(`/documents/${id}/translate/`, {
+      method: "POST",
+      body: { target_language: targetLanguage },
+    }),
 };
 
 export { ApiError };

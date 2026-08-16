@@ -11,8 +11,17 @@ class MedicalDocumentSerializer(serializers.ModelSerializer):
             "id",
             "document_name",
             "document_type",
+            "document_category",
             "file",
             "uploaded_at",
+            "status",
+            "raw_text",
+            "simplified_explanation",
+            "structured_data",
+            "translated_explanation",
+            "translated_language",
+            "error_message",
+            "processed_at",
         ]
 
         read_only_fields = [
@@ -20,15 +29,59 @@ class MedicalDocumentSerializer(serializers.ModelSerializer):
             "uploaded_at",
             "document_name",
             "document_type",
+            "document_category",
+            "status",
+            "raw_text",
+            "simplified_explanation",
+            "structured_data",
+            "translated_explanation",
+            "translated_language",
+            "error_message",
+            "processed_at",
         ]
 
     def validate_file(self, value):
-        allowed_types = [
+        import os
+
+        allowed_extensions = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".pdf"}
+        allowed_content_types = {
             "image/jpeg",
             "image/png",
-        ]
+            "image/jpg",
+            "image/pjpeg",
+            "image/jfif",
+            "image/webp",
+            "image/x-png",
+            "application/pdf",
+            "application/octet-stream",
+        }
 
-        if value.content_type not in allowed_types:
-            raise serializers.ValidationError("Only JPG and PNG images are allowed.")
+        ext = os.path.splitext(value.name)[1].lower() if value.name else ""
+        content_type = (getattr(value, "content_type", "") or "").lower()
+
+        if ext not in allowed_extensions and content_type not in allowed_content_types:
+            raise serializers.ValidationError(
+                "Invalid file format. Please upload a JPG, JPEG, PNG, WEBP image or PDF."
+            )
+
+        if value.size > 20 * 1024 * 1024:
+            raise serializers.ValidationError("File size must not exceed 20MB.")
 
         return value
+
+
+class ProcessDocumentRequestSerializer(serializers.Serializer):
+    target_language = serializers.CharField(
+        max_length=50,
+        required=False,
+        default="Hindi",
+        help_text="Target local/rural language for translation.",
+    )
+
+
+class TranslateDocumentRequestSerializer(serializers.Serializer):
+    target_language = serializers.CharField(
+        max_length=50,
+        required=True,
+        help_text="Target language to translate the simplified explanation into.",
+    )

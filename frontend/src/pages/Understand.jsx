@@ -2,27 +2,27 @@ import StampBadge from "../components/StampBadge";
 
 const STAGES = [
   {
-    title: "Text extraction",
+    title: "Multimodal text & handwriting extraction",
     detail:
-      "We read the handwriting and print on every upload so nothing in a prescription or report gets lost.",
-    live: false,
+      "Gemini Multimodal Vision reads doctor handwriting and printed lab reports accurately so nothing gets lost.",
+    live: true,
   },
   {
-    title: "Plain-language summary",
+    title: "Plain-language summary & schedule",
     detail:
-      "AI turns clinical shorthand into a summary you can actually act on: what it's for, how to take it, what to watch for.",
-    live: false,
+      "AI turns clinical shorthand and Latin abbreviations into a clear daily schedule (morning, afternoon, night, food instructions).",
+    live: true,
   },
   {
-    title: "Translation",
+    title: "Rural & local language translation",
     detail:
-      "Every summary is translated into the language you set on your profile, not just the one it was written in.",
-    live: false,
+      "Every explanation is translated into colloquial rural languages (Hindi, Marathi, Telugu, Bengali, Gujarati, Bhojpuri, etc.) for easy understanding.",
+    live: true,
   },
   {
-    title: "Voice output",
+    title: "Voice output (read aloud)",
     detail:
-      "Have it read aloud, useful at the pharmacy counter, for a family member, or when reading small print is hard.",
+      "Have the instructions read aloud, useful at the pharmacy counter or for elders when reading small print is hard.",
     live: false,
   },
 ];

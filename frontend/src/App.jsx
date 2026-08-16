@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Documents from "./pages/Documents";
+import DocumentDetail from "./pages/DocumentDetail";
 import Understand from "./pages/Understand";
 import Profile from "./pages/Profile";
 
@@ -23,6 +24,7 @@ export default function App() {
           }
         >
           <Route path="/documents" element={<Documents />} />
+          <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/understand" element={<Understand />} />
           <Route path="/profile" element={<Profile />} />
         </Route>

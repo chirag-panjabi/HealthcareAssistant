@@ -5,6 +5,8 @@ from .views import (
     MedicalDocumentDetailView,
     MedicalDocumentListView,
     MedicalDocumentUploadView,
+    ProcessDocumentView,
+    TranslateDocumentView,
 )
 
 urlpatterns = [
@@ -13,5 +15,11 @@ urlpatterns = [
     path("<int:pk>/", MedicalDocumentDetailView.as_view(), name="document-detail"),
     path(
         "<int:pk>/delete/", MedicalDocumentDeleteView.as_view(), name="delete-document"
+    ),
+    path(
+        "<int:pk>/process/", ProcessDocumentView.as_view(), name="process-document"
+    ),
+    path(
+        "<int:pk>/translate/", TranslateDocumentView.as_view(), name="translate-document"
     ),
 ]

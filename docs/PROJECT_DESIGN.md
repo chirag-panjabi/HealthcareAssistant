@@ -59,109 +59,42 @@ POST /api/deactivate/
 
 ---
 
-# Milestone 2
+## Milestone 2 (Completed)
 
-## Medical Document Module
+### Medical Document Module
 
-### Objective
-
-Allow authenticated patients to upload and manage medical documents.
-
-Initially only image uploads are supported.
-
----
-
-## Features
-
-- Upload document
-- View uploaded documents
-- View one document
-- Delete document (Future)
+### Features
+- Upload medical document (JPG, PNG)
+- View uploaded documents list
+- View single document
+- Delete uploaded document
 
 ---
 
-## MedicalDocument Table
+## Milestone 3 (Completed)
 
-Fields
+### Gemini Multimodal Vision & Local Language Translation
 
-- id
-- user (ForeignKey → User)
-- document_name
-- document_type
-- file
-- uploaded_at
+### Features
+- Multimodal OCR & handwriting extraction using Google Gemini API (`gemini-2.5-flash`)
+- Plain-language clinical simplification for everyday patients
+- Structured medicine schedule extraction (Morning, Afternoon, Night, Before/After food, Duration, Notes)
+- Translation of explanations into local and rural languages (Hindi, Marathi, Gujarati, Bengali, Telugu, Tamil, Kannada, Malayalam, Punjabi, Bhojpuri, Odia, Assamese, Urdu, etc.)
+- Dynamic language switcher with on-the-fly translation
 
----
+### APIs
+POST /api/documents/<id>/process/
+- Triggers Gemini vision analysis and returns structured JSON + translated explanation.
 
-## Relationship
-
-User
-
-↓
-
-MedicalDocument
-
-One User
-
-↓
-
-Many Medical Documents
-
-Each Medical Document belongs to exactly one User.
-
----
-
-## Planned APIs
-
-POST /api/documents/
-
-Upload document
-
----
-
-GET /api/documents/
-
-List all uploaded documents of logged-in user
-
----
-
-GET /api/documents/<id>/
-
-Retrieve one uploaded document
-
----
-
-DELETE /api/documents/<id>/
-
-Delete uploaded document (Future)
+POST /api/documents/<id>/translate/
+- Translates existing explanation into a requested target language on-demand.
 
 ---
 
 # Future Modules
 
-## OCR
-
-Extract text from uploaded image.
-
----
-
-## AI Processing
-
-- Clean extracted text
-- Understand prescription
-- Generate structured output
-
----
-
-## Translation
-
-Translate extracted text into patient's preferred language.
-
----
-
-## Voice Output
-
-Generate speech in preferred language.
+## Voice Output (TTS)
+Generate speech in patient's preferred language (Read aloud for elders / pharmacy counter).
 
 ---
 

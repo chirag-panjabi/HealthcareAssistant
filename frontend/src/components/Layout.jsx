@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const TABS = [
@@ -9,6 +9,7 @@ const TABS = [
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
 
   return (
     <div className="app-shell">
@@ -19,16 +20,19 @@ export default function Layout() {
         </div>
 
         <nav className="tab-nav">
-          {TABS.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              className={({ isActive }) => `tab-link${isActive ? " active" : ""}`}
-            >
-              <span className="tab-num">{tab.num}</span>
-              {tab.label}
-            </NavLink>
-          ))}
+          {TABS.map((tab) => {
+            const isActive = location.pathname.startsWith(tab.to);
+            return (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                className={`tab-link${isActive ? " active" : ""}`}
+              >
+                <span className="tab-num">{tab.num}</span>
+                {tab.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="sidebar-foot">
