@@ -157,10 +157,20 @@ export const api = {
     }),
 
   // Health Assistant & Symptom Checker
-  askHealthAssistant: ({ query, language, include_prescriptions = true }) =>
+  askHealthAssistant: ({
+    query,
+    language,
+    include_prescriptions = true,
+    selected_document_ids = [],
+  }) =>
     request("/documents/assistant/query/", {
       method: "POST",
-      body: { query, language, include_prescriptions },
+      body: {
+        query,
+        language,
+        include_prescriptions,
+        selected_document_ids,
+      },
     }),
   getHealthAssistantHistory: () => request("/documents/assistant/history/"),
   clearHealthAssistantHistory: () =>

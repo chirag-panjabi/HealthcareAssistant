@@ -201,6 +201,7 @@ class HealthAssistantQueryView(APIView):
         query_text = serializer.validated_data["query"]
         target_language = serializer.validated_data.get("language", "Hindi")
         include_prescriptions = serializer.validated_data.get("include_prescriptions", True)
+        selected_doc_ids = serializer.validated_data.get("selected_document_ids", [])
 
         # Retrieve or create session for user
         session, _ = HealthChatSession.objects.get_or_create(
@@ -210,13 +211,26 @@ class HealthAssistantQueryView(APIView):
 
         # Gather patient prescription context if requested
         prescription_context = []
+        linked_docs_meta = []
         if include_prescriptions:
-            user_docs = MedicalDocument.objects.filter(
+            docs_query = MedicalDocument.objects.filter(
                 user=request.user, status="COMPLETED"
-            ).order_by("-uploaded_at")[:5]
+            )
+            if selected_doc_ids:
+                docs_query = docs_query.filter(id__in=selected_doc_ids)
+
+            user_docs = docs_query.order_by("-uploaded_at")[:5]
             for doc in user_docs:
                 struct = doc.structured_data or {}
+                linked_docs_meta.append({
+                    "id": doc.id,
+                    "document_name": doc.document_name,
+                    "doctor": struct.get("doctor_or_hospital"),
+                    "date": struct.get("date"),
+                    "med_count": len(struct.get("medications", [])),
+                })
                 prescription_context.append({
+                    "document_id": doc.id,
                     "document_name": doc.document_name,
                     "doctor": struct.get("doctor_or_hospital"),
                     "diagnosis": struct.get("diagnosis_or_findings"),
@@ -245,6 +259,7 @@ class HealthAssistantQueryView(APIView):
                     "query": query_text,
                     "language": target_language,
                     "response": ai_response,
+                    "linked_documents": linked_docs_meta,
                     "created_at": msg.created_at,
                 },
                 status=status.HTTP_200_OK,

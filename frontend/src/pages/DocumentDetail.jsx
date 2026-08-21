@@ -349,13 +349,23 @@ export default function DocumentDetail() {
 
         <div className="doc-detail-actions no-print">
           {isCompleted && (
+            <Link
+              className="btn-ai-explain"
+              style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}
+              to={`/understand?docId=${doc.id}&docName=${encodeURIComponent(doc.document_name)}`}
+              title="Ask clinical or dosage questions about this prescription"
+            >
+              <span>💬 Ask AI Assistant</span>
+            </Link>
+          )}
+          {isCompleted && (
             <button
               className="btn-secondary"
               type="button"
               onClick={() => window.print()}
               title="Print 1-page prescription pass for pharmacy or caregiver"
             >
-              🖨️ Print Prescription Pass
+              🖨️ Print Pass
             </button>
           )}
           {fileUrl && (
@@ -520,6 +530,27 @@ export default function DocumentDetail() {
               >
                 {analyzing ? "Re-analyzing with AI\u2026" : "🔄 Re-analyze Document"}
               </button>
+
+              {isCompleted && (
+                <Link
+                  className="btn-secondary"
+                  style={{
+                    display: "block",
+                    textAlign: "center",
+                    textDecoration: "none",
+                    width: "100%",
+                    marginTop: "10px",
+                    fontSize: "13px",
+                    background: "var(--teal-faint)",
+                    borderColor: "var(--teal)",
+                    color: "var(--teal-deep)",
+                    fontWeight: 600,
+                  }}
+                  to={`/understand?docId=${doc.id}&docName=${encodeURIComponent(doc.document_name)}`}
+                >
+                  💬 Ask AI Assistant &rarr;
+                </Link>
+              )}
             </div>
           </aside>
 

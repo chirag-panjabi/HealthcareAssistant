@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import VoicePlayer from "../components/VoicePlayer";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
@@ -19,7 +20,7 @@ const REGIONAL_LANGUAGES = [
   { code: "Punjabi", label: "Punjabi (ਪੰਜਾਬੀ)" },
   { code: "Bhojpuri", label: "Bhojpuri (भोजपुरी)" },
   { code: "Odia", label: "Odia (ଓଡ଼ିଆ)" },
-  { code: "Assamese", label: "Assamese (অসমীয়া)" },
+  { code: "Assamese", label: "Assamese (অसमীয়া)" },
   { code: "Urdu", label: "Urdu (اردو)" },
   { code: "English", label: "English" },
   { code: "Spanish", label: "Spanish (Español)" },
@@ -53,21 +54,63 @@ const SUGGESTION_PROMPTS = [
   },
 ];
 
+function formatUploadDate(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  } catch {
+    return iso;
+  }
+}
+
 export default function Understand() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const targetDocId = searchParams.get("docId");
+
   const [language, setLanguage] = useState(user?.language_preference || "Hindi");
   const [includePrescriptions, setIncludePrescriptions] = useState(true);
+  const [userDocuments, setUserDocuments] = useState([]);
+  const [selectedDocIds, setSelectedDocIds] = useState(
+    targetDocId ? [parseInt(targetDocId, 10)] : []
+  );
+  const [drawerOpen, setDrawerOpen] = useState(Boolean(targetDocId));
+
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [error, setError] = useState("");
 
+  // Audio Read-Along state per message: { [msgId]: { mode: "summary" | "full", activeIndex: number } }
+  const [audioStateMap, setAudioStateMap] = useState({});
+
   // Voice recording state (Speech-to-Text)
   const [isRecording, setIsRecording] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const recognitionControllerRef = useRef(null);
   const chatBottomRef = useRef(null);
+
+  // Load user's uploaded medical records
+  useEffect(() => {
+    async function fetchDocs() {
+      try {
+        const docs = await api.getDocuments();
+        if (Array.isArray(docs)) {
+          const completed = docs.filter((d) => d.status === "COMPLETED");
+          setUserDocuments(completed);
+        }
+      } catch (e) {
+        console.warn("Could not load user documents for context:", e);
+      }
+    }
+    fetchDocs();
+  }, []);
 
   // Load chat history
   const loadHistory = useCallback(async () => {
@@ -92,6 +135,45 @@ export default function Understand() {
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  // Toggle specific document selection
+  const toggleDocSelection = (docId) => {
+    setSelectedDocIds((prev) => {
+      if (prev.includes(docId)) {
+        return prev.filter((id) => id !== docId);
+      } else {
+        return [...prev, docId];
+      }
+    });
+  };
+
+  const selectAllDocs = () => {
+    setSelectedDocIds(userDocuments.map((d) => d.id));
+  };
+
+  const clearDocSelection = () => {
+    setSelectedDocIds([]);
+  };
+
+  // Helper to compile full step-by-step narration script
+  const getFullGuidanceScript = (resp) => {
+    if (!resp) return "";
+    const parts = [];
+    if (resp.direct_answer) parts.push(resp.direct_answer);
+    if (resp.action_steps && resp.action_steps.length > 0) {
+      parts.push("Recommended action steps:");
+      parts.push(...resp.action_steps);
+    }
+    if (resp.home_care_and_diet && resp.home_care_and_diet.length > 0) {
+      parts.push("Home care and diet advice:");
+      parts.push(...resp.home_care_and_diet);
+    }
+    if (resp.when_to_see_doctor && resp.when_to_see_doctor.length > 0) {
+      parts.push("When to see a doctor:");
+      parts.push(...resp.when_to_see_doctor);
+    }
+    return parts.join("\n\n");
+  };
 
   // Handle Send Query
   const handleSend = async (queryToSend) => {
@@ -120,6 +202,7 @@ export default function Understand() {
         query: text,
         language,
         include_prescriptions: includePrescriptions,
+        selected_document_ids: selectedDocIds,
       });
 
       setMessages((prev) =>
@@ -130,6 +213,7 @@ export default function Understand() {
                 sender: "assistant",
                 query: text,
                 response: res.response,
+                linked_documents: res.linked_documents || [],
                 created_at: res.created_at || new Date().toISOString(),
               }
             : m
@@ -138,7 +222,7 @@ export default function Understand() {
     } catch (err) {
       setError(err.message || "Failed to get advice from Health Assistant.");
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      setInputText(text); // Restore text so user does not lose their query
+      setInputText(text); // Keep text so user does not lose question
     } finally {
       setLoading(false);
     }
@@ -203,7 +287,7 @@ export default function Understand() {
           <div className="page-eyebrow">02 &middot; Interactive Regional Healthcare</div>
           <h1 style={{ margin: 0, fontSize: 32 }}>AI Health Assistant</h1>
           <p className="page-sub" style={{ margin: "6px 0 0" }}>
-            Speak or type your symptoms and health questions in your native language for instant clinical triage & guidance.
+            Speak or type symptoms and prescription questions in your native language for instant clinical triage & voice guidance.
           </p>
         </div>
 
@@ -234,6 +318,18 @@ export default function Understand() {
             <strong>{includePrescriptions ? "ON" : "OFF"}</strong>
           </button>
 
+          {userDocuments.length > 0 && includePrescriptions && (
+            <button
+              className={`btn-doc-drawer-toggle ${drawerOpen ? "is-open" : ""}`}
+              type="button"
+              onClick={() => setDrawerOpen(!drawerOpen)}
+              title="View and select specific linked records"
+            >
+              <span>📑 Records ({selectedDocIds.length > 0 ? selectedDocIds.length : `${userDocuments.length} active`})</span>
+              <span>{drawerOpen ? "▲" : "▼"}</span>
+            </button>
+          )}
+
           {messages.length > 0 && (
             <button
               className="btn-danger-outline"
@@ -246,6 +342,69 @@ export default function Understand() {
           )}
         </div>
       </div>
+
+      {/* Linked Prescriptions Context Transparency Drawer */}
+      {includePrescriptions && userDocuments.length > 0 && (
+        <div className={`linked-prescriptions-drawer ${drawerOpen ? "is-expanded" : "is-collapsed"}`}>
+          <div className="drawer-header-row">
+            <div className="drawer-title">
+              <span className="drawer-icon">🩺</span>
+              <strong>Active Linked Prescriptions & Lab Records:</strong>
+              <span className="drawer-subtitle">
+                {selectedDocIds.length === 0
+                  ? `(All ${userDocuments.length} recent records are currently linked)`
+                  : `(Restricted to ${selectedDocIds.length} selected record${selectedDocIds.length > 1 ? "s" : ""})`}
+              </span>
+            </div>
+
+            <div className="drawer-actions" style={{ display: "flex", gap: "10px" }}>
+              {selectedDocIds.length > 0 ? (
+                <>
+                  <button className="btn-link-action" type="button" onClick={selectAllDocs}>
+                    Select All ({userDocuments.length})
+                  </button>
+                  <button className="btn-link-action" type="button" onClick={clearDocSelection}>
+                    Clear Filter
+                  </button>
+                </>
+              ) : (
+                <span className="text-muted-xs">Click any prescription below to isolate questions</span>
+              )}
+            </div>
+          </div>
+
+          <div className="linked-docs-chips-grid">
+            {userDocuments.map((doc) => {
+              const struct = doc.structured_data || {};
+              const isSelected = selectedDocIds.includes(doc.id);
+              const medCount = struct.medications?.length || 0;
+
+              return (
+                <button
+                  key={doc.id}
+                  type="button"
+                  className={`linked-doc-chip ${isSelected ? "selected" : ""}`}
+                  onClick={() => toggleDocSelection(doc.id)}
+                  title={isSelected ? "Uncheck to remove from context" : "Click to focus on this prescription"}
+                >
+                  <span className="chip-check">{isSelected ? "☑" : "☐"}</span>
+                  <div className="chip-meta">
+                    <div className="chip-title-row">
+                      <span className="chip-doc-name">{doc.document_name}</span>
+                      {doc.uploaded_at && (
+                        <span className="chip-doc-date">📅 {formatUploadDate(doc.uploaded_at)}</span>
+                      )}
+                    </div>
+                    <span className="chip-doc-sub">
+                      {struct.doctor_or_hospital || "Doctor Prescription"} &middot; {medCount} med{medCount === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {error && <div className="form-error" style={{ marginBottom: 16 }}>{error}</div>}
 
@@ -290,9 +449,14 @@ export default function Understand() {
             {messages.map((msg, idx) => {
               const resp = msg.response;
               const urgency = resp?.urgency_level || "MILD";
+              const msgId = msg.id || idx;
+              const currentAudio = audioStateMap[msgId] || { mode: "summary", activeIndex: -1 };
+              const isSummaryMode = currentAudio.mode === "summary";
+
+              const fullGuidanceText = getFullGuidanceScript(resp);
 
               return (
-                <div key={msg.id || idx} className="chat-message-group">
+                <div key={msgId} className="chat-message-group">
                   {/* User Question Bubble */}
                   <div className="user-query-bubble">
                     <div className="user-query-label">👤 Your Question:</div>
@@ -302,7 +466,7 @@ export default function Understand() {
                   {/* AI Health Assistant Response Card */}
                   {resp ? (
                     <div className={`assistant-response-card urgency-${urgency.toLowerCase()}`}>
-                      {/* Urgency Badge Header */}
+                      {/* Urgency Badge Header & Audio Controls */}
                       <div className="response-header">
                         <div className="response-badge-wrap">
                           <span className={`triage-badge badge-${urgency.toLowerCase()}`}>
@@ -313,18 +477,57 @@ export default function Understand() {
                           </span>
                         </div>
 
-                        {/* Audio Voice Player for this response */}
-                        <div className="response-audio-wrap">
+                        {/* Dual-Mode Audio Bar with Read-Along Support */}
+                        <div className="response-audio-wrapper">
+                          <div className="audio-mode-pills">
+                            <button
+                              type="button"
+                              className={`audio-mode-btn ${isSummaryMode ? "active" : ""}`}
+                              onClick={() =>
+                                setAudioStateMap((prev) => ({
+                                  ...prev,
+                                  [msgId]: { ...prev[msgId], mode: "summary" },
+                                }))
+                              }
+                              title="Listen to conversational spoken summary"
+                            >
+                              🎧 Summary
+                            </button>
+                            <button
+                              type="button"
+                              className={`audio-mode-btn ${!isSummaryMode ? "active" : ""}`}
+                              onClick={() =>
+                                setAudioStateMap((prev) => ({
+                                  ...prev,
+                                  [msgId]: { ...prev[msgId], mode: "full" },
+                                }))
+                              }
+                              title="Read full guidance checklist step-by-step with glowing highlights"
+                            >
+                              📖 Read Full Guidance
+                            </button>
+                          </div>
+
                           <VoicePlayer
-                            text={resp.spoken_narration || resp.direct_answer}
+                            text={isSummaryMode ? (resp.spoken_narration || resp.direct_answer) : fullGuidanceText}
                             language={language}
-                            label="🔊 Listen to Advice"
+                            label={isSummaryMode ? "🔊 Listen to Summary" : "🔊 Read Guidance Aloud"}
+                            onChunkChange={(chunkIdx) => {
+                              setAudioStateMap((prev) => ({
+                                ...prev,
+                                [msgId]: { ...prev[msgId], activeIndex: chunkIdx },
+                              }));
+                            }}
                           />
                         </div>
                       </div>
 
                       {/* Direct Plain-Language Clinical Answer */}
-                      <div className="response-direct-answer">
+                      <div
+                        className={`response-direct-answer ${
+                          !isSummaryMode && currentAudio.activeIndex === 0 ? "speech-highlight-glow" : ""
+                        }`}
+                      >
                         {resp.direct_answer}
                       </div>
 
@@ -333,9 +536,18 @@ export default function Understand() {
                         <div className="response-section-box">
                           <h4>📋 Recommended Action Steps:</h4>
                           <ul className="action-steps-list">
-                            {resp.action_steps.map((step, sIdx) => (
-                              <li key={sIdx}>{step}</li>
-                            ))}
+                            {resp.action_steps.map((step, sIdx) => {
+                              // Estimate chunk index offset for full guidance read-along
+                              const isStepActive = !isSummaryMode && currentAudio.activeIndex === (sIdx + 1);
+                              return (
+                                <li
+                                  key={sIdx}
+                                  className={isStepActive ? "speech-highlight-step" : ""}
+                                >
+                                  {step}
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       )}

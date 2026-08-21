@@ -103,6 +103,12 @@ class HealthAssistantQueryRequestSerializer(serializers.Serializer):
         default=True,
         help_text="Whether to include patient's active prescription data in clinical context.",
     )
+    selected_document_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        default=list,
+        help_text="Optional list of specific medical document IDs to restrict context to.",
+    )
 
 
 class HealthChatMessageSerializer(serializers.ModelSerializer):

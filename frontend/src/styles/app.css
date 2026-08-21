@@ -2270,3 +2270,207 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+/* ==========================================================================
+   Linked Prescriptions Context Drawer
+   ========================================================================== */
+.btn-doc-drawer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--teal);
+  background: var(--teal-faint);
+  color: var(--teal-deep);
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 140ms ease;
+}
+
+.btn-doc-drawer-toggle:hover {
+  background: #ccfbf1;
+}
+
+.linked-prescriptions-drawer {
+  background: var(--paper-raised);
+  border: 1px solid var(--teal);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.07);
+  transition: all 200ms ease;
+}
+
+.linked-prescriptions-drawer.is-collapsed {
+  display: none;
+}
+
+.drawer-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drawer-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.drawer-subtitle {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: normal;
+}
+
+.btn-link-action {
+  background: none;
+  border: none;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.linked-docs-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.linked-doc-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  transition: all 120ms ease;
+}
+
+.linked-doc-chip:hover {
+  border-color: var(--teal);
+  background: var(--teal-faint);
+}
+
+.linked-doc-chip.selected {
+  background: #f0fdfa;
+  border-color: #0d9488;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.12);
+}
+
+.chip-check {
+  font-size: 16px;
+  color: var(--teal);
+  font-weight: bold;
+}
+
+.chip-meta {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 2px;
+  flex: 1;
+}
+
+.chip-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip-doc-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-doc-date {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--teal-deep);
+  background: var(--teal-faint);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.chip-doc-sub {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Dual Audio Mode Switcher & Read-Along Glowing Highlights
+   ========================================================================== */
+.response-audio-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.audio-mode-pills {
+  display: inline-flex;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.audio-mode-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.audio-mode-btn.active {
+  background: var(--teal);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.speech-highlight-glow {
+  background: #f0fdf4;
+  border-left: 3px solid #10b981;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  transition: all 200ms ease;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
+}
+
+.speech-highlight-step {
+  background: #f0fdf4 !important;
+  color: #065f46 !important;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  transition: all 200ms ease;
+  list-style-type: '👉 ';
+}

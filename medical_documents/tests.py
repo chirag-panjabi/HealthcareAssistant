@@ -130,11 +130,34 @@ class MedicalDocumentAITests(TestCase):
         self.assertEqual(response.data["response"]["urgency_level"], "MILD")
         self.assertEqual(response.data["query"], "I have mild cold")
 
+        # Test query with specific selected_document_ids
+        self.document.status = "COMPLETED"
+        self.document.structured_data = {
+            "doctor_or_hospital": "Dr. Sharma",
+            "date": "2026-08-16",
+            "medications": [{"name": "Paracetamol 500mg"}],
+        }
+        self.document.save()
+
+        response_selected = self.client.post(
+            url,
+            {
+                "query": "What is this medicine?",
+                "language": "Hindi",
+                "include_prescriptions": True,
+                "selected_document_ids": [self.document.id],
+            },
+            format="json",
+        )
+        self.assertEqual(response_selected.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response_selected.data["linked_documents"]), 1)
+        self.assertEqual(response_selected.data["linked_documents"][0]["id"], self.document.id)
+
         # Test history retrieval
         history_url = "/api/documents/assistant/history/"
         history_resp = self.client.get(history_url)
         self.assertEqual(history_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(history_resp.data), 1)
+        self.assertEqual(len(history_resp.data), 2)
 
         # Test clear history
         clear_url = "/api/documents/assistant/clear/"
