@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StampBadge from "../components/StampBadge";
+import VoicePlayer from "../components/VoicePlayer";
 import { useAuth } from "../context/AuthContext";
 import { api, getFileUrl } from "../api/client";
 
@@ -24,17 +25,20 @@ export default function Documents() {
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [showTips, setShowTips] = useState(false);
   const fileInput = useRef(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
-      const data = await api.listDocuments();
-      setDocs(Array.isArray(data) ? data : data.results || []);
+      const data = await api.getDocuments();
+      setDocs(data.results || data || []);
     } catch (err) {
-      setError(err.message || "Couldn't load your documents.");
+      setError(err.message || "Failed to load documents.");
     } finally {
       setLoading(false);
     }
@@ -89,10 +93,9 @@ export default function Documents() {
   ).length;
   const completedCount = docs.filter((d) => d.status === "COMPLETED").length;
 
-  // Filtered documents
-  const filteredDocs = useMemo(() => {
-    return docs.filter((doc) => {
-      // Search match
+  // Filtered and Sorted documents
+  const processedDocs = useMemo(() => {
+    const filtered = docs.filter((doc) => {
       const q = searchQuery.toLowerCase();
       const nameMatch = (doc.document_name || "").toLowerCase().includes(q);
       const catMatch = (doc.document_category || "").toLowerCase().includes(q);
@@ -101,7 +104,6 @@ export default function Documents() {
 
       if (!matchesSearch) return false;
 
-      // Tab filter
       if (activeFilter === "all") return true;
       if (activeFilter === "prescriptions") {
         return (doc.document_category || "").toLowerCase() === "prescription" || !doc.document_category;
@@ -117,7 +119,20 @@ export default function Documents() {
       }
       return true;
     });
-  }, [docs, searchQuery, activeFilter]);
+
+    return filtered.sort((a, b) => {
+      if (sortBy === "newest") {
+        return new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0);
+      }
+      if (sortBy === "oldest") {
+        return new Date(a.uploaded_at || 0) - new Date(b.uploaded_at || 0);
+      }
+      if (sortBy === "name") {
+        return (a.document_name || "").localeCompare(b.document_name || "");
+      }
+      return 0;
+    });
+  }, [docs, searchQuery, activeFilter, sortBy]);
 
   return (
     <div className="doc-detail-page">
@@ -177,15 +192,25 @@ export default function Documents() {
           </div>
         </div>
 
-        <button
-          className="btn-secondary"
-          type="button"
-          style={{ padding: "10px 20px", fontWeight: 600 }}
-          onClick={() => fileInput.current?.click()}
-          disabled={uploading}
-        >
-          {uploading ? "Uploading\u2026" : "Browse Files"}
-        </button>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-end" }}>
+          <button
+            className="btn-secondary"
+            type="button"
+            style={{ padding: "10px 20px", fontWeight: 600 }}
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? "Uploading\u2026" : "Browse Files"}
+          </button>
+          <button
+            className="link-button"
+            type="button"
+            style={{ fontSize: "12px", color: "var(--teal-deep)" }}
+            onClick={() => setShowTips(!showTips)}
+          >
+            {showTips ? "Hide photo tips ▲" : "📸 Tips for best accuracy ▼"}
+          </button>
+        </div>
 
         <input
           ref={fileInput}
@@ -196,7 +221,35 @@ export default function Documents() {
         />
       </div>
 
-      {/* Filter & Search Bar */}
+      {/* Photography Best Practices Card (Collapsible) */}
+      {showTips && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 20,
+            background: "var(--paper-raised)",
+            border: "1px solid var(--border)",
+            padding: "16px 20px",
+          }}
+        >
+          <h4 style={{ margin: "0 0 8px", color: "var(--teal-deep)" }}>
+            📸 How to capture doctor prescriptions for 99% AI accuracy:
+          </h4>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, fontSize: "13px" }}>
+            <div>
+              <strong>☀️ Good Lighting:</strong> Place the document in daylight or under a bright lamp to avoid shadows.
+            </div>
+            <div>
+              <strong>📐 Flat Surface:</strong> Keep the paper flat and hold the camera directly overhead.
+            </div>
+            <div>
+              <strong>🩺 Complete Page:</strong> Ensure doctor header, medicine list, and signature/date are visible.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Filter, Search & Sort Bar */}
       <div className="docs-filter-bar">
         <div className="filter-tabs">
           <button
@@ -227,15 +280,34 @@ export default function Documents() {
           </button>
         </div>
 
-        <div className="search-input-wrap">
-          <span className="search-icon-inside">🔍</span>
-          <input
-            className="search-input"
-            type="text"
-            placeholder="Search documents or doctors\u2026"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <div className="search-input-wrap">
+            <span className="search-icon-inside">🔍</span>
+            <input
+              className="search-input"
+              type="text"
+              placeholder="Search documents or doctors\u2026"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <label htmlFor="doc-sort-select" style={{ fontSize: "12.5px", color: "var(--ink-soft)", fontWeight: 500 }}>
+              Sort:
+            </label>
+            <select
+              id="doc-sort-select"
+              className="lang-selector-select"
+              style={{ padding: "6px 10px", fontSize: "13px" }}
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="name">Title (A-Z)</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -244,7 +316,7 @@ export default function Documents() {
         <div className="empty-state" style={{ padding: "60px 0" }}>
           Loading your medical documents&hellip;
         </div>
-      ) : filteredDocs.length === 0 ? (
+      ) : processedDocs.length === 0 ? (
         <div className="empty-state">
           {searchQuery || activeFilter !== "all" ? (
             <div>
@@ -270,7 +342,7 @@ export default function Documents() {
         </div>
       ) : (
         <div className="doc-grid">
-          {filteredDocs.map((doc) => {
+          {processedDocs.map((doc) => {
             const isCompleted = doc.status === "COMPLETED";
             const fileUrl = getFileUrl(doc.file);
             const isImage = /\.(jpeg|jpg|png|webp)$/i.test(doc.file || doc.document_name);
@@ -279,12 +351,11 @@ export default function Documents() {
 
             return (
               <div
-                className="doc-card-rich"
+                className="doc-card"
                 key={doc.id}
                 onClick={() => navigate(`/documents/${doc.id}`)}
-                style={{ cursor: "pointer" }}
               >
-                {/* Visual Thumbnail Banner */}
+                {/* Thumbnail Preview Area */}
                 <div className="doc-card-thumb">
                   {fileUrl && isImage ? (
                     <img className="doc-card-img" src={fileUrl} alt={doc.document_name} />
@@ -343,7 +414,14 @@ export default function Documents() {
                       {isCompleted ? "✨ View Explanation" : "✨ Explain with AI"}
                     </button>
 
-                    <div style={{ display: "flex", gap: "6px" }}>
+                    <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                      {(doc.translated_explanation || doc.simplified_explanation) && (
+                        <VoicePlayer
+                          text={doc.translated_explanation || doc.simplified_explanation}
+                          language={doc.translated_language || user?.language_preference || "Hindi"}
+                          compact={true}
+                        />
+                      )}
                       {fileUrl && (
                         <a
                           className="icon-btn"

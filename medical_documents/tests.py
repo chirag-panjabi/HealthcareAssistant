@@ -106,6 +106,42 @@ class MedicalDocumentAITests(TestCase):
         self.assertEqual(self.document.translated_language, "Marathi")
         self.assertEqual(self.document.translated_explanation, "जेवणानंतर १ गोळी घ्या.")
 
+    @patch("medical_documents.views.answer_health_query")
+    def test_health_assistant_query_success(self, mock_query):
+        mock_query.return_value = {
+            "urgency_level": "MILD",
+            "urgency_badge": "🟢 Mild Care",
+            "urgency_reason": "Simple common cold symptoms",
+            "direct_answer": "Take warm water and rest.",
+            "action_steps": ["Drink fluids", "Rest for 2 days"],
+            "home_care_and_diet": ["Avoid cold items"],
+            "when_to_see_doctor": ["If fever exceeds 102F"],
+            "spoken_narration": "Take warm water and rest properly.",
+        }
+
+        url = "/api/documents/assistant/query/"
+        response = self.client.post(
+            url,
+            {"query": "I have mild cold", "language": "Hindi", "include_prescriptions": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["response"]["urgency_level"], "MILD")
+        self.assertEqual(response.data["query"], "I have mild cold")
+
+        # Test history retrieval
+        history_url = "/api/documents/assistant/history/"
+        history_resp = self.client.get(history_url)
+        self.assertEqual(history_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(history_resp.data), 1)
+
+        # Test clear history
+        clear_url = "/api/documents/assistant/clear/"
+        clear_resp = self.client.post(clear_url)
+        self.assertEqual(clear_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self.client.get(history_url).data), 0)
+
     def test_translate_unanalyzed_document_fails(self):
         # Document is still pending and has no simplified_explanation
         url = f"/api/documents/{self.document.id}/translate/"

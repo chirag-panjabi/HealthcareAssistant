@@ -10,6 +10,10 @@ export function getAccessToken() {
   return localStorage.getItem(ACCESS_KEY);
 }
 
+export function getRefreshToken() {
+  return localStorage.getItem(REFRESH_KEY);
+}
+
 export function setTokens({ access, refresh }) {
   if (access) localStorage.setItem(ACCESS_KEY, access);
   if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
@@ -37,6 +41,18 @@ class ApiError extends Error {
   }
 }
 
+let isRefreshing = false;
+let refreshSubscribers = [];
+
+function subscribeTokenRefresh(cb) {
+  refreshSubscribers.push(cb);
+}
+
+function onRefreshed(token) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
 async function request(path, { method = "GET", body, isForm = false, auth = true } = {}) {
   const headers = {};
   if (!isForm) headers["Content-Type"] = "application/json";
@@ -46,11 +62,50 @@ async function request(path, { method = "GET", body, isForm = false, auth = true
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  let res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers,
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
+
+  // Handle 401 Unauthorized by attempting a token refresh
+  if (res.status === 401 && auth && getRefreshToken()) {
+    if (!isRefreshing) {
+      isRefreshing = true;
+      try {
+        const refreshRes = await fetch(`${BASE_URL}/token/refresh/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh: getRefreshToken() }),
+        });
+
+        if (refreshRes.ok) {
+          const tokenData = await refreshRes.json();
+          setTokens({ access: tokenData.access });
+          isRefreshing = false;
+          onRefreshed(tokenData.access);
+        } else {
+          clearTokens();
+          isRefreshing = false;
+          window.location.href = "/login";
+        }
+      } catch {
+        clearTokens();
+        isRefreshing = false;
+      }
+    }
+
+    // Retry original request with new token
+    const newToken = await new Promise((resolve) => subscribeTokenRefresh(resolve));
+    if (newToken) {
+      headers["Authorization"] = `Bearer ${newToken}`;
+      res = await fetch(`${BASE_URL}${path}`, {
+        method,
+        headers,
+        body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
+      });
+    }
+  }
 
   let data = null;
   const text = await res.text();
@@ -81,6 +136,7 @@ export const api = {
   updateProfile: (payload) => request("/profile/", { method: "PATCH", body: payload }),
   deactivateAccount: () => request("/deactivate/", { method: "POST" }),
 
+  getDocuments: () => request("/documents/"),
   listDocuments: () => request("/documents/"),
   getDocument: (id) => request(`/documents/${id}/`),
   uploadDocument: (file) => {
@@ -99,6 +155,16 @@ export const api = {
       method: "POST",
       body: { target_language: targetLanguage },
     }),
+
+  // Health Assistant & Symptom Checker
+  askHealthAssistant: ({ query, language, include_prescriptions = true }) =>
+    request("/documents/assistant/query/", {
+      method: "POST",
+      body: { query, language, include_prescriptions },
+    }),
+  getHealthAssistantHistory: () => request("/documents/assistant/history/"),
+  clearHealthAssistantHistory: () =>
+    request("/documents/assistant/clear/", { method: "POST" }),
 };
 
 export { ApiError };

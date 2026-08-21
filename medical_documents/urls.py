@@ -1,6 +1,9 @@
 from django.urls import path
 
 from .views import (
+    HealthAssistantClearView,
+    HealthAssistantHistoryView,
+    HealthAssistantQueryView,
     MedicalDocumentDeleteView,
     MedicalDocumentDetailView,
     MedicalDocumentListView,
@@ -22,4 +25,8 @@ urlpatterns = [
     path(
         "<int:pk>/translate/", TranslateDocumentView.as_view(), name="translate-document"
     ),
+    # Interactive Health Assistant & Symptom Checker Routes
+    path("assistant/query/", HealthAssistantQueryView.as_view(), name="assistant-query"),
+    path("assistant/history/", HealthAssistantHistoryView.as_view(), name="assistant-history"),
+    path("assistant/clear/", HealthAssistantClearView.as_view(), name="assistant-clear"),
 ]

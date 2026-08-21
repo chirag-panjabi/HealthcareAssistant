@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import StampBadge from "../components/StampBadge";
+import VoicePlayer from "../components/VoicePlayer";
 import { useAuth } from "../context/AuthContext";
 import { api, getFileUrl } from "../api/client";
+import { generateMedicationSpeechText } from "../utils/speechUtils";
 
 const REGIONAL_LANGUAGES = [
   { code: "Hindi", label: "Hindi (हिन्दी)" },
@@ -47,15 +49,20 @@ function formatFoodInstruction(inst) {
   }
 }
 
-function renderFormattedExplanation(text) {
+function renderFormattedExplanation(text, activeChunkIndex = -1) {
   if (!text) return null;
 
   const paragraphs = text.split("\n\n");
+  let globalLineCount = 0;
+
   return paragraphs.map((p, pIdx) => {
     const lines = p.split("\n");
     return (
       <div key={pIdx} className="explanation-para" style={{ marginBottom: "16px" }}>
         {lines.map((line, lIdx) => {
+          const currentLineIndex = globalLineCount++;
+          const isCurrentlyReading = activeChunkIndex === currentLineIndex;
+
           const parts = [];
           const regex = /\*\*(.*?)\*\*/g;
           let lastIndex = 0;
@@ -81,11 +88,15 @@ function renderFormattedExplanation(text) {
           return (
             <div
               key={lIdx}
-              className={`explanation-line ${isBullet || isNumbered ? "is-list-item" : ""}`}
+              className={`explanation-line ${isBullet || isNumbered ? "is-list-item" : ""} ${
+                isCurrentlyReading ? "is-reading-active" : ""
+              }`}
               style={{
-                paddingLeft: isBullet || isNumbered ? "14px" : "0",
+                paddingLeft: isBullet || isNumbered ? "14px" : "8px",
                 marginBottom: "6px",
                 lineHeight: "1.7",
+                borderRadius: "4px",
+                transition: "background-color 200ms ease, color 200ms ease",
               }}
             >
               {parts.length > 0 ? parts : line}
@@ -109,25 +120,64 @@ export default function DocumentDetail() {
   const [analyzing, setAnalyzing] = useState(false);
   const [translating, setTranslating] = useState(false);
 
+  // Translation cache dictionary { [lang]: translatedText }
+  const [translationCache, setTranslationCache] = useState({});
+
+  // Active speech sentence index for read-along highlighting
+  const [activeSpeechChunk, setActiveSpeechChunk] = useState(-1);
+
+  // Image viewer tools (Rotation, Zoom, Lightbox)
+  const [imageRotation, setImageRotation] = useState(0);
+  const [imageZoom, setImageZoom] = useState(1.0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  // Daily dose compliance log for today
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const [doseLog, setDoseLog] = useState({});
+
   const loadDocument = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const data = await api.getDocument(id);
       setDoc(data);
-      if (data.translated_language) {
-        setSelectedLang(data.translated_language);
+      const activeLang = data.translated_language || user?.language_preference || "Hindi";
+      setSelectedLang(activeLang);
+
+      // Seed translation cache
+      if (data.translated_explanation) {
+        setTranslationCache((prev) => ({
+          ...prev,
+          [activeLang]: data.translated_explanation,
+        }));
+      }
+
+      // Load saved dose tracker from localStorage
+      try {
+        const saved = localStorage.getItem(`ha_doses_${id}_${todayKey}`);
+        if (saved) setDoseLog(JSON.parse(saved));
+      } catch {
+        // ignore localStorage error
       }
     } catch (err) {
       setError(err.message || "Failed to load the document.");
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, user?.language_preference, todayKey]);
 
   useEffect(() => {
     loadDocument();
   }, [loadDocument]);
+
+  // Handle ESC key for image lightbox
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setLightboxOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleAnalyze = async (langToUse) => {
     const lang = langToUse || selectedLang;
@@ -138,6 +188,12 @@ export default function DocumentDetail() {
       setDoc(updated);
       if (updated.translated_language) {
         setSelectedLang(updated.translated_language);
+      }
+      if (updated.translated_explanation) {
+        setTranslationCache((prev) => ({
+          ...prev,
+          [updated.translated_language || lang]: updated.translated_explanation,
+        }));
       }
     } catch (err) {
       setError(err.message || "Failed to analyze document with AI.");
@@ -155,14 +211,39 @@ export default function DocumentDetail() {
       return;
     }
 
+    // Check instant cache first (0ms latency, zero API quota)
+    if (translationCache[newLang]) {
+      setDoc((prev) => ({
+        ...prev,
+        translated_explanation: translationCache[newLang],
+        translated_language: newLang,
+      }));
+      return;
+    }
+
     setTranslating(true);
     try {
       const updated = await api.translateDocument(id, newLang);
       setDoc(updated);
+      setTranslationCache((prev) => ({
+        ...prev,
+        [newLang]: updated.translated_explanation,
+      }));
     } catch (err) {
       setError(err.message || "Failed to translate explanation.");
     } finally {
       setTranslating(false);
+    }
+  };
+
+  const toggleDose = (medIdx, slot) => {
+    const key = `${medIdx}_${slot}`;
+    const updated = { ...doseLog, [key]: !doseLog[key] };
+    setDoseLog(updated);
+    try {
+      localStorage.setItem(`ha_doses_${id}_${todayKey}`, JSON.stringify(updated));
+    } catch {
+      // ignore localStorage
     }
   };
 
@@ -174,6 +255,23 @@ export default function DocumentDetail() {
     } catch (err) {
       setError(err.message || "Failed to delete document.");
     }
+  };
+
+  const rotateImage = () => {
+    setImageRotation((prev) => (prev + 90) % 360);
+  };
+
+  const zoomIn = () => {
+    setImageZoom((prev) => Math.min(prev + 0.25, 2.5));
+  };
+
+  const zoomOut = () => {
+    setImageZoom((prev) => Math.max(prev - 0.25, 0.75));
+  };
+
+  const resetImageTransform = () => {
+    setImageRotation(0);
+    setImageZoom(1.0);
   };
 
   if (loading) {
@@ -218,8 +316,8 @@ export default function DocumentDetail() {
 
   return (
     <div className="doc-detail-page">
-      {/* Top Breadcrumb & Navigation Bar */}
-      <div className="doc-detail-topbar">
+      {/* Top Breadcrumb & Navigation Bar (Hidden in Print) */}
+      <div className="doc-detail-topbar no-print">
         <Link to="/documents" className="back-link">
           &larr; Back to Documents
         </Link>
@@ -249,16 +347,37 @@ export default function DocumentDetail() {
           </p>
         </div>
 
-        <div className="doc-detail-actions">
+        <div className="doc-detail-actions no-print">
+          {isCompleted && (
+            <button
+              className="btn-secondary"
+              type="button"
+              onClick={() => window.print()}
+              title="Print 1-page prescription pass for pharmacy or caregiver"
+            >
+              🖨️ Print Prescription Pass
+            </button>
+          )}
           {fileUrl && (
-            <a className="btn-secondary" href={fileUrl} target="_blank" rel="noreferrer">
-              🔍 Open Full Resolution
-            </a>
+            <button
+              className="btn-secondary"
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+            >
+              🔍 Inspect Scan
+            </button>
           )}
           <button className="btn-danger-outline" type="button" onClick={handleDelete}>
             Delete
           </button>
         </div>
+      </div>
+
+      {/* Branded Header for Print Mode Only */}
+      <div className="print-only-header">
+        <h2>🏥 Healthcare Assistant — Patient Prescription Pass</h2>
+        <p>Translated for easy patient understanding &middot; Generated on {new Date().toLocaleDateString()}</p>
+        <hr style={{ margin: "10px 0 16px", borderColor: "#ccc" }} />
       </div>
 
       {error && <div className="form-error" style={{ marginBottom: 20 }}>{error}</div>}
@@ -309,14 +428,53 @@ export default function DocumentDetail() {
       {/* Analyzed 2-Column Full-Page Layout */}
       {isCompleted && (
         <div className="doc-detail-grid">
-          {/* Left Column: Image Preview & Clinical Meta */}
-          <aside className="doc-detail-sidebar">
+          {/* Left Column: Image Preview Studio & Clinical Meta */}
+          <aside className="doc-detail-sidebar no-print">
             <div className="doc-preview-card">
+              {/* Interactive Image Control Toolbar */}
+              {fileUrl && (
+                <div className="img-toolbar">
+                  <button className="btn-tool" type="button" onClick={rotateImage} title="Rotate 90 degrees clockwise">
+                    ↻ Rotate
+                  </button>
+                  <button className="btn-tool" type="button" onClick={zoomIn} title="Zoom In">
+                    + Zoom
+                  </button>
+                  <button className="btn-tool" type="button" onClick={zoomOut} title="Zoom Out">
+                    - Zoom
+                  </button>
+                  {(imageRotation !== 0 || imageZoom !== 1.0) && (
+                    <button className="btn-tool" type="button" onClick={resetImageTransform} title="Reset view">
+                      ↺ Reset
+                    </button>
+                  )}
+                  <button className="btn-tool" type="button" onClick={() => setLightboxOpen(true)} title="Open Fullscreen Lightbox">
+                    ⛶ Full
+                  </button>
+                </div>
+              )}
+
               <div className="doc-preview-img-wrap">
                 {fileUrl ? (
-                  <a href={fileUrl} target="_blank" rel="noreferrer" title="Click to view full resolution image">
-                    <img className="doc-preview-img" src={fileUrl} alt={doc.document_name} />
-                  </a>
+                  <div
+                    style={{
+                      transform: `rotate(${imageRotation}deg) scale(${imageZoom})`,
+                      transformOrigin: "center center",
+                      transition: "transform 180ms ease",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "100%",
+                    }}
+                  >
+                    <img
+                      className="doc-preview-img"
+                      src={fileUrl}
+                      alt={doc.document_name}
+                      onClick={() => setLightboxOpen(true)}
+                      title="Click to open fullscreen"
+                    />
+                  </div>
                 ) : (
                   <div className="empty-state">No image preview</div>
                 )}
@@ -374,7 +532,7 @@ export default function DocumentDetail() {
                   🌿 Simple Explanation ({doc.translated_language || selectedLang})
                 </span>
 
-                <div className="lang-selector-group">
+                <div className="lang-selector-group no-print">
                   <label htmlFor="detail-lang-select">Explain in:</label>
                   <select
                     id="detail-lang-select"
@@ -397,18 +555,47 @@ export default function DocumentDetail() {
                   Translating into {selectedLang} with rural-friendly vocabulary&hellip;
                 </div>
               ) : (
-                <div className="explanation-text">
-                  {renderFormattedExplanation(doc.translated_explanation || doc.simplified_explanation)}
-                </div>
+                <>
+                  <div className="no-print">
+                    <VoicePlayer
+                      text={doc.translated_explanation || doc.simplified_explanation}
+                      language={doc.translated_language || selectedLang}
+                      label={`🔊 Listen in ${doc.translated_language || selectedLang}`}
+                      onChunkChange={(idx) => setActiveSpeechChunk(idx)}
+                    />
+                  </div>
+                  <div className="explanation-text">
+                    {renderFormattedExplanation(
+                      doc.translated_explanation || doc.simplified_explanation,
+                      activeSpeechChunk
+                    )}
+                  </div>
+                </>
               )}
             </div>
 
-            {/* Structured Medications Timetable */}
+            {/* Structured Medications Timetable with Daily Dose Ticker */}
             {medications.length > 0 && (
               <section style={{ marginTop: 12 }}>
-                <h3 className="med-section-title">
-                  <span>💊 Prescribed Medicines & Daily Schedule</span>
-                </h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, margin: "16px 0 10px" }}>
+                  <div>
+                    <h3 className="med-section-title" style={{ margin: 0 }}>
+                      <span>💊 Prescribed Medicines & Daily Schedule</span>
+                    </h3>
+                    <span className="no-print" style={{ fontSize: "12px", color: "var(--ink-soft)" }}>
+                      Today's Dose Tracker &middot; Tap doses to mark as taken
+                    </span>
+                  </div>
+
+                  <div className="no-print">
+                    <VoicePlayer
+                      text={generateMedicationSpeechText(medications, doc.translated_language || selectedLang)}
+                      language={doc.translated_language || selectedLang}
+                      label="🔊 Read Schedule Aloud"
+                      compact={true}
+                    />
+                  </div>
+                </div>
 
                 <div className="med-grid">
                   {medications.map((med, idx) => (
@@ -418,25 +605,41 @@ export default function DocumentDetail() {
                         {med.dosage && <span className="med-dosage">{med.dosage}</span>}
                       </div>
 
+                      {/* Interactive Daily Dose Checklist */}
                       <div className="med-timing-row">
-                        <span
-                          className={`time-pill ${med.timing?.morning ? "active" : "inactive"}`}
-                          title="Morning"
-                        >
-                          ☀️ Morning
-                        </span>
-                        <span
-                          className={`time-pill ${med.timing?.afternoon ? "active" : "inactive"}`}
-                          title="Afternoon"
-                        >
-                          🌤️ Afternoon
-                        </span>
-                        <span
-                          className={`time-pill ${med.timing?.night ? "active" : "inactive"}`}
-                          title="Night"
-                        >
-                          🌙 Night
-                        </span>
+                        {med.timing?.morning && (
+                          <button
+                            className={`dose-check-btn ${doseLog[`${idx}_morning`] ? "is-taken" : ""}`}
+                            type="button"
+                            onClick={() => toggleDose(idx, "morning")}
+                            title="Click to toggle taken status for Morning"
+                          >
+                            <span>☀️ Morning</span>
+                            <span>{doseLog[`${idx}_morning`] ? "✓ Taken" : "+ Take"}</span>
+                          </button>
+                        )}
+                        {med.timing?.afternoon && (
+                          <button
+                            className={`dose-check-btn ${doseLog[`${idx}_afternoon`] ? "is-taken" : ""}`}
+                            type="button"
+                            onClick={() => toggleDose(idx, "afternoon")}
+                            title="Click to toggle taken status for Afternoon"
+                          >
+                            <span>🌤️ Afternoon</span>
+                            <span>{doseLog[`${idx}_afternoon`] ? "✓ Taken" : "+ Take"}</span>
+                          </button>
+                        )}
+                        {med.timing?.night && (
+                          <button
+                            className={`dose-check-btn ${doseLog[`${idx}_night`] ? "is-taken" : ""}`}
+                            type="button"
+                            onClick={() => toggleDose(idx, "night")}
+                            title="Click to toggle taken status for Night"
+                          >
+                            <span>🌙 Night</span>
+                            <span>{doseLog[`${idx}_night`] ? "✓ Taken" : "+ Take"}</span>
+                          </button>
+                        )}
                       </div>
 
                       {med.meal_instruction && (
@@ -505,14 +708,57 @@ export default function DocumentDetail() {
               </div>
             )}
 
-            {/* Raw Transcribed OCR Text */}
+            {/* Raw Transcribed OCR Text (Hidden in Print) */}
             {doc.raw_text && (
-              <details className="raw-text-accordion" style={{ marginTop: 12 }}>
+              <details className="raw-text-accordion no-print" style={{ marginTop: 12 }}>
                 <summary>View Raw Transcribed Document Text</summary>
                 <div className="raw-text-content">{doc.raw_text}</div>
               </details>
             )}
           </main>
+        </div>
+      )}
+
+      {/* Fullscreen Lightbox Modal */}
+      {lightboxOpen && fileUrl && (
+        <div className="lightbox-overlay" onClick={() => setLightboxOpen(false)}>
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <div className="lightbox-header">
+              <span style={{ fontWeight: 600, color: "#fff" }}>{doc.document_name}</span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn-tool" type="button" onClick={rotateImage}>
+                  ↻ Rotate ({imageRotation}°)
+                </button>
+                <button className="btn-tool" type="button" onClick={zoomIn}>
+                  + Zoom
+                </button>
+                <button className="btn-tool" type="button" onClick={zoomOut}>
+                  - Zoom
+                </button>
+                <button
+                  className="btn-tool"
+                  style={{ background: "var(--stamp)", color: "#fff" }}
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                >
+                  ✕ Close (ESC)
+                </button>
+              </div>
+            </div>
+            <div className="lightbox-body">
+              <img
+                src={fileUrl}
+                alt={doc.document_name}
+                style={{
+                  transform: `rotate(${imageRotation}deg) scale(${imageZoom})`,
+                  transition: "transform 180ms ease",
+                  maxHeight: "80vh",
+                  maxWidth: "90vw",
+                  objectFit: "contain",
+                }}
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

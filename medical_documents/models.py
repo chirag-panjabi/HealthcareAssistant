@@ -85,3 +85,32 @@ class MedicalDocument(models.Model):
 
     def __str__(self):
         return f"{self.document_name} ({self.status})"
+
+
+class HealthChatSession(models.Model):
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="health_chat_sessions"
+    )
+    title = models.CharField(max_length=255, default="Health Consultation")
+    language = models.CharField(max_length=50, default="Hindi")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.title} ({self.language})"
+
+
+class HealthChatMessage(models.Model):
+    session = models.ForeignKey(
+        HealthChatSession, on_delete=models.CASCADE, related_name="messages"
+    )
+    sender = models.CharField(max_length=20, default="user")  # 'user' | 'assistant'
+    query_text = models.TextField()
+    response_data = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.sender}: {self.query_text[:40]}"

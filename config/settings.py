@@ -169,5 +169,6 @@ CORS_ALLOWED_ORIGINS = [
 # Google Gemini API Settings
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-GEMINI_VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", GEMINI_MODEL)
+# GEMINI_VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", GEMINI_MODEL)
+GEMINI_VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
 GEMINI_TRANSLATION_MODEL = os.getenv("GEMINI_TRANSLATION_MODEL", "gemini-3.5-flash-lite")

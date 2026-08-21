@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 
 const TABS = [
   { to: "/documents", label: "Documents", num: "01" },
-  { to: "/understand", label: "Understand", num: "02" },
+  { to: "/understand", label: "Health Assistant", num: "02" },
   { to: "/profile", label: "Profile", num: "03" },
 ];
 

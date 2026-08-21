@@ -85,3 +85,29 @@ class TranslateDocumentRequestSerializer(serializers.Serializer):
         required=True,
         help_text="Target language to translate the simplified explanation into.",
     )
+
+
+class HealthAssistantQueryRequestSerializer(serializers.Serializer):
+    query = serializers.CharField(
+        required=True,
+        help_text="Patient health question or symptom description.",
+    )
+    language = serializers.CharField(
+        max_length=50,
+        required=False,
+        default="Hindi",
+        help_text="Language for the response and spoken audio.",
+    )
+    include_prescriptions = serializers.BooleanField(
+        required=False,
+        default=True,
+        help_text="Whether to include patient's active prescription data in clinical context.",
+    )
+
+
+class HealthChatMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import HealthChatMessage
+        model = HealthChatMessage
+        fields = ["id", "sender", "query_text", "response_data", "created_at"]
+        read_only_fields = ["id", "created_at"]
