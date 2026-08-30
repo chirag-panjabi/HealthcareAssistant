@@ -298,3 +298,72 @@ class MedicalDocumentAITests(TestCase):
         self.assertGreaterEqual(response.data["count"], 1)
         first_fac = response.data["facilities"][0]
         self.assertIsNotNone(first_fac.get("distance_km"))
+
+    def test_health_education_guides_endpoint(self):
+        url = "/api/documents/education/guides/"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("guides", response.data)
+        guide_ids = [g["id"] for g in response.data["guides"]]
+        self.assertIn("maternal_care", guide_ids)
+        self.assertIn("ors_diarrhea", guide_ids)
+        self.assertIn("seasonal_prevention", guide_ids)
+        self.assertIn("chronic_lifestyle", guide_ids)
+
+        maternal = next(g for g in response.data["guides"] if g["id"] == "maternal_care")
+        self.assertIn("danger_signs", maternal)
+        self.assertIn("audio_script", maternal)
+        self.assertGreaterEqual(len(maternal["danger_signs"]), 3)
+
+    def test_immunization_schedule_calculation(self):
+        url = "/api/documents/education/immunization/?dob=2024-01-01"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["dob"], "2024-01-01")
+        self.assertIn("schedule", response.data)
+        self.assertIn("summary", response.data)
+        self.assertGreaterEqual(response.data["summary"]["total_vaccines"], 10)
+
+        # First milestone should be At Birth
+        first_milestone = response.data["schedule"][0]
+        self.assertEqual(first_milestone["milestone"], "At Birth")
+        vac_codes = [v["code"] for v in first_milestone["vaccines"]]
+        self.assertIn("BCG", vac_codes)
+        self.assertIn("OPV_0", vac_codes)
+
+    def test_child_profile_crud_and_vaccine_toggle(self):
+        self.client.force_authenticate(user=self.user)
+
+        # 1. Create Child Profile
+        create_res = self.client.post(
+            "/api/documents/education/children/",
+            {
+                "name": "Little Aarav",
+                "date_of_birth": "2024-06-15",
+                "gender": "M",
+                "birth_weight_kg": 3.2,
+                "blood_group": "B+",
+            },
+            format="json",
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        child_id = create_res.data["id"]
+
+        # 2. Toggle vaccine dose to COMPLETED
+        toggle_res = self.client.post(
+            f"/api/documents/education/children/{child_id}/doses/BCG/",
+            {
+                "status": "COMPLETED",
+                "administered_at": "Chandan Nagar PHC",
+                "notes": "Given at birth without adverse reaction",
+            },
+            format="json",
+        )
+        self.assertEqual(toggle_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(toggle_res.data["record"]["status"], "COMPLETED")
+
+        # 3. Retrieve immunization schedule for this child and check completed count
+        sched_res = self.client.get(f"/api/documents/education/immunization/?child_id={child_id}")
+        self.assertEqual(sched_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(sched_res.data["child_info"]["name"], "Little Aarav")
+        self.assertGreaterEqual(sched_res.data["summary"]["completed"], 1)

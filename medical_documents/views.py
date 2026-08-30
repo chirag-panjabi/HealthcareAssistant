@@ -1035,3 +1035,612 @@ class NearbyFacilitiesView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class HealthEducationGuidesView(APIView):
+    """
+    Returns clinical preventive healthcare and maternal/child health education guides.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        guides = [
+            {
+                "id": "maternal_care",
+                "title": "Maternal Care & Safe Pregnancy Journey",
+                "hindi_title": "गर्भावस्था में सुरक्षित देखभाल व सावधानियाँ",
+                "category": "MATERNAL",
+                "icon": "🤰",
+                "badge": "MOHFW GUIDELINES",
+                "summary": "Essential trimester-by-trimester care, nutrition, Iron-Folic Acid tablets, and institutional delivery guidance to protect mother and child.",
+                "sections": [
+                    {
+                        "heading": "1st Trimester (Months 1–3): Foundation & Folic Acid",
+                        "points": [
+                            "Start daily Folic Acid (500 mcg) tablets immediately to prevent brain and spinal birth defects.",
+                            "Schedule your first Antenatal Care (ANC) checkup at the nearest Primary Health Centre (PHC) to register for your Mother & Child Protection (MCP) card.",
+                            "Manage morning nausea by eating small, frequent dry meals (roasted chana, khakhra, toast) rather than large spicy meals.",
+                            "Confirm pregnancy with a dating ultrasound between weeks 11 and 13.",
+                        ],
+                    },
+                    {
+                        "heading": "2nd Trimester (Months 4–6): Iron, Calcium & Baby Growth",
+                        "points": [
+                            "Take 1 Iron & Folic Acid (IFA) red tablet daily after meals (never on an empty stomach) to prevent maternal anemia.",
+                            "Take Calcium (500mg) twice daily, but keep a 2-hour gap between Iron and Calcium tablets so both absorb properly.",
+                            "Eat iron-rich foods: green leafy vegetables (palak, methi), lentils, jaggery, and sesame (til).",
+                            "Receive your first Td (Tetanus & adult Diphtheria) vaccine injection.",
+                        ],
+                    },
+                    {
+                        "heading": "3rd Trimester (Months 7–9): Birth Preparedness & Kick Count",
+                        "points": [
+                            "Count fetal movements: you should feel at least 10 kicks or movements within a 2-hour period after meals.",
+                            "Pack your hospital bag with MCP card, Aadhaar card, clean baby clothes, and sanitary pads.",
+                            "Plan institutional delivery at a government PHC or District Hospital to avail Janani Suraksha Yojana (JSY) direct cash assistance.",
+                            "Arrange 108 Ambulance transport ahead of time.",
+                        ],
+                    },
+                ],
+                "danger_signs": [
+                    "Vaginal bleeding or spotting at any stage of pregnancy.",
+                    "Severe, continuous headache with blurred vision or seeing spots (sign of pre-eclampsia/high BP).",
+                    "Sudden heavy watery discharge or leaking from vagina before labor.",
+                    "High fever with chills or foul-smelling vaginal discharge.",
+                    "Marked decrease or absence of baby kicks/movements.",
+                    "Severe swelling in face, hands, or sudden unexplained weight gain.",
+                ],
+                "audio_script": "Maternal care guide: In the first three months, take daily Folic acid to protect your baby's development. Register at your nearest Primary Health Centre for an MCP card. In the second and third trimesters, take Iron and Calcium tablets with a two-hour gap between them. If you experience bleeding, severe headache with blurred vision, high fever, or reduced baby kicks, rush to the hospital immediately.",
+            },
+            {
+                "id": "ors_diarrhea",
+                "title": "Home Diarrhea Management & ORS Lifesaver",
+                "hindi_title": "दस्त और उल्टी में ओआरएस (ORS) व जिंक का सही उपयोग",
+                "category": "CHILD_CARE",
+                "icon": "💧",
+                "badge": "WHO / UNICEF PROTOCOL",
+                "summary": "Step-by-step guide to preparing Oral Rehydration Salts (ORS) correctly and administering 14-day Zinc to prevent infant dehydration deaths.",
+                "sections": [
+                    {
+                        "heading": "Step 1: The Exact 1-Liter Water Rule",
+                        "points": [
+                            "Wash your hands thoroughly with soap and clean water before preparation.",
+                            "Take exactly 1 Liter of clean drinking water (boiled and cooled is safest).",
+                            "Pour the ENTIRE packet of WHO-standard ORS into the 1 Liter of water. Do NOT use half packets or guess water quantities.",
+                            "Stir well until the salts dissolve completely. Do NOT add extra sugar, salt, or honey.",
+                        ],
+                    },
+                    {
+                        "heading": "Step 2: Feeding Rules (Spoon-by-Spoon)",
+                        "points": [
+                            "Give 1 to 2 teaspoons every 2 to 3 minutes for small babies using a clean spoon or cup.",
+                            "Do NOT use feeding bottles as they introduce further bacterial infections.",
+                            "If the child vomits, wait 10 minutes, then resume feeding ORS slowly spoon by spoon.",
+                            "Discard any leftover prepared ORS solution after 24 hours and prepare a fresh 1-liter batch.",
+                        ],
+                    },
+                    {
+                        "heading": "Step 3: 14-Day Zinc Supplementation",
+                        "points": [
+                            "Give Zinc dispersible tablets for 14 continuous days, even if diarrhea stops after 2 days.",
+                            "Dosage: Babies under 6 months = 10mg daily; Children 6 months to 5 years = 20mg daily.",
+                            "Zinc rebuilds the gut lining, shortens diarrhea duration, and protects against future episodes for 3 months.",
+                        ],
+                    },
+                ],
+                "danger_signs": [
+                    "Sunken eyes or dry mouth and tongue with no tears when crying.",
+                    "Extreme lethargy, floppiness, or inability to wake up.",
+                    "Child is unable to drink or breastfeed.",
+                    "Pinching skin of the abdomen takes longer than 2 seconds to flatten back.",
+                    "Blood in the stool or high continuous fever.",
+                ],
+                "audio_script": "ORS Preparation and Care: Dissolve one full packet of ORS in exactly one liter of clean boiled and cooled water. Stir until completely dissolved. Feed small babies spoon by spoon every few minutes. Give Zinc tablets daily for fourteen continuous days. If the baby has sunken eyes, is too weak to drink, or skin pinch is slow, rush to the hospital immediately.",
+            },
+            {
+                "id": "seasonal_prevention",
+                "title": "Seasonal Illness & Clean Water Rural Guide",
+                "hindi_title": "मौसमी बीमारियाँ (डेंगू, मलेरिया, टाइफाइड) से बचाव",
+                "category": "PREVENTIVE",
+                "icon": "🦟",
+                "badge": "RURAL HYGIENE",
+                "summary": "Protect your family from mosquito-borne epidemics and waterborne infections during monsoon and harvest seasons.",
+                "sections": [
+                    {
+                        "heading": "Mosquito Control (Dengue & Malaria)",
+                        "points": [
+                            "Empty, scrub, and dry all water coolers, overhead tanks, flower pots, and discarded tyres once every week (Dry Day).",
+                            "Dengue mosquitoes (Aedes) bite during daytime; dress children in light-colored full-sleeve clothes and pants.",
+                            "Sleep under insecticide-treated bed nets (ITNs), especially infants and elderly family members.",
+                            "Cover all domestic water storage drums and earthen pots with tight lids.",
+                        ],
+                    },
+                    {
+                        "heading": "Safe Water & Food Hygiene (Typhoid & Jaundice)",
+                        "points": [
+                            "Bring drinking water to a rolling boil for at least 1 full minute before drinking.",
+                            "Store drinking water in narrow-mouth vessels with a ladle to avoid dipping dirty fingers.",
+                            "Always wash hands with soap before eating and after using the toilet or cleaning animals.",
+                            "Avoid street food, cut fruits exposed to flies, and untreated canal or well water.",
+                        ],
+                    },
+                ],
+                "danger_signs": [
+                    "High fever with shivering/chills recurring every 48 hours (Malaria sign).",
+                    "Sudden severe joint and eye pain with red rashes (Dengue sign).",
+                    "Yellowing of eyes and dark urine accompanied by nausea (Hepatitis/Jaundice).",
+                    "Persistent high fever with extreme stomach pain and weakness (Typhoid).",
+                ],
+                "audio_script": "Seasonal prevention: Prevent dengue and malaria by emptying stagnant water containers weekly and sleeping under mosquito nets. Boil drinking water for one minute before use. Wash hands with soap before meals. If someone develops high fever with severe chills or joint pain, get a blood test at your Primary Health Centre.",
+            },
+            {
+                "id": "chronic_lifestyle",
+                "title": "Blood Pressure & Diabetes Rural Care",
+                "hindi_title": "हाई बीपी और शुगर (डायबिटीज) का घरेलू प्रबंधन",
+                "category": "CHRONIC_CARE",
+                "icon": "🩺",
+                "badge": "LIFESTYLE HEALTH",
+                "summary": "Dietary habits, daily routine, and warning signs for managing Hypertension and Diabetes without expensive foods.",
+                "sections": [
+                    {
+                        "heading": "High Blood Pressure (BP) Control",
+                        "points": [
+                            "Limit total daily salt intake to less than 1 teaspoon (5 grams) for the entire day.",
+                            "Strictly avoid highly salted foods: pickles (achar), papad, salted fish, and packaged namkeen.",
+                            "Eat potassium-rich natural foods: bananas, drumstick (sahjan/shevga), coconut water, and tomatoes.",
+                            "Do not stop your BP medicines when you feel fine. BP is a silent condition that requires regular medication.",
+                        ],
+                    },
+                    {
+                        "heading": "Diabetes (Sugar) Rural Management",
+                        "points": [
+                            "Replace polished white rice and maida with whole millets: Bajra, Jowar, Ragi (Nachni), and broken wheat (daliya).",
+                            "Myth Buster: Jaggery (gud) and honey raise blood sugar just as fast as white sugar; avoid them.",
+                            "Walk briskly for 30 minutes every morning or evening after meals.",
+                            "Check your feet every night before bed: look for small cuts, blisters, or numbness, as diabetic wounds heal very slowly.",
+                        ],
+                    },
+                ],
+                "danger_signs": [
+                    "Sudden weakness, numbness, or drooping on one side of face or arm (Stroke alert - call 108).",
+                    "Chest pressure radiating to left arm or back with cold sweats.",
+                    "Fainting, trembling, profuse cold sweating (Low sugar / hypoglycemia - consume 3 spoons sugar immediately).",
+                    "Non-healing foot wound or blackening of toes.",
+                ],
+                "audio_script": "High blood pressure and diabetes management: Reduce salt intake to less than one teaspoon a day and avoid papad and pickles. Replace white rice with millets like jowar and ragi. Walk thirty minutes daily. Never skip prescribed blood pressure or sugar medicines. Inspect your feet daily for cuts or blisters.",
+            },
+        ]
+        return Response({"guides": guides}, status=status.HTTP_200_OK)
+
+
+class ImmunizationScheduleView(APIView):
+    """
+    Computes India Universal Immunization Programme (UIP) schedule
+    for a given date of birth or saved child profile.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from datetime import datetime, timedelta
+        from django.utils import timezone
+
+        dob_str = request.query_params.get("dob")
+        child_id = request.query_params.get("child_id")
+        completed_codes = set()
+        child_info = None
+
+        if child_id and request.user.is_authenticated:
+            from .models import ChildProfile
+            try:
+                child = ChildProfile.objects.get(id=child_id, user=request.user)
+                dob = child.date_of_birth
+                child_info = {
+                    "id": child.id,
+                    "name": child.name,
+                    "gender": child.gender,
+                    "dob": child.date_of_birth.strftime("%Y-%m-%d"),
+                }
+                completed_codes = set(
+                    child.vaccine_doses.filter(status="COMPLETED").values_list("vaccine_code", flat=True)
+                )
+            except ChildProfile.DoesNotExist:
+                return Response({"error": "Child profile not found."}, status=status.HTTP_404_NOT_FOUND)
+        elif dob_str:
+            try:
+                dob = datetime.strptime(dob_str.strip(), "%Y-%m-%d").date()
+            except ValueError:
+                return Response({"error": "Invalid date format. Use YYYY-MM-DD."}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response(
+                {"error": "Please provide ?dob=YYYY-MM-DD or ?child_id=<id>"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        today = timezone.localdate()
+
+        # Calculate current age in days, months, years
+        age_days = (today - dob).days
+        age_years = age_days // 365
+        remaining_days = age_days % 365
+        age_months = remaining_days // 30
+        age_display = (
+            f"{age_years}y {age_months}m" if age_years > 0 else f"{age_months} months {remaining_days % 30} days"
+        )
+
+        UIP_MILESTONES = [
+            {
+                "milestone": "At Birth",
+                "days_offset": 0,
+                "vaccines": [
+                    {
+                        "code": "BCG",
+                        "name": "BCG Vaccine",
+                        "route": "Intradermal (Left Upper Arm)",
+                        "protects_against": "Tuberculosis (TB) & TB Meningitis",
+                        "dose": "0.1 ml (0.05 ml if under 1 month)",
+                    },
+                    {
+                        "code": "OPV_0",
+                        "name": "OPV Birth Dose",
+                        "route": "Oral (2 drops)",
+                        "protects_against": "Poliomyelitis (Infantile Paralysis)",
+                        "dose": "2 drops oral",
+                    },
+                    {
+                        "code": "HEPB_BIRTH",
+                        "name": "Hepatitis B Birth Dose",
+                        "route": "Intramuscular (Anterolateral Mid-thigh)",
+                        "protects_against": "Hepatitis B Chronic Liver Infection",
+                        "dose": "0.5 ml within 24 hours of birth",
+                    },
+                ],
+            },
+            {
+                "milestone": "6 Weeks",
+                "days_offset": 42,
+                "vaccines": [
+                    {
+                        "code": "OPV_1",
+                        "name": "OPV 1st Dose",
+                        "route": "Oral (2 drops)",
+                        "protects_against": "Polio Virus",
+                        "dose": "2 drops",
+                    },
+                    {
+                        "code": "PENTA_1",
+                        "name": "Pentavalent 1",
+                        "route": "Intramuscular (Left mid-thigh)",
+                        "protects_against": "Diphtheria, Pertussis (Whooping Cough), Tetanus, Hep B, Hib Pneumonia",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "ROTA_1",
+                        "name": "Rotavirus 1",
+                        "route": "Oral (5 drops)",
+                        "protects_against": "Severe Rotaviral Diarrhea",
+                        "dose": "5 drops oral",
+                    },
+                    {
+                        "code": "FIPV_1",
+                        "name": "fIPV 1 (Fractional Inactivated Polio)",
+                        "route": "Intradermal (Right upper arm)",
+                        "protects_against": "Polio Injectable Protection",
+                        "dose": "0.1 ml",
+                    },
+                    {
+                        "code": "PCV_1",
+                        "name": "PCV 1 (Pneumococcal Conjugate)",
+                        "route": "Intramuscular (Right mid-thigh)",
+                        "protects_against": "Severe Pneumonia & Brain Infection",
+                        "dose": "0.5 ml",
+                    },
+                ],
+            },
+            {
+                "milestone": "10 Weeks",
+                "days_offset": 70,
+                "vaccines": [
+                    {
+                        "code": "OPV_2",
+                        "name": "OPV 2nd Dose",
+                        "route": "Oral (2 drops)",
+                        "protects_against": "Polio Virus",
+                        "dose": "2 drops",
+                    },
+                    {
+                        "code": "PENTA_2",
+                        "name": "Pentavalent 2",
+                        "route": "Intramuscular (Left mid-thigh)",
+                        "protects_against": "Diphtheria, Pertussis, Tetanus, Hep B, Hib",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "ROTA_2",
+                        "name": "Rotavirus 2",
+                        "route": "Oral (5 drops)",
+                        "protects_against": "Rotaviral Diarrhea",
+                        "dose": "5 drops oral",
+                    },
+                ],
+            },
+            {
+                "milestone": "14 Weeks",
+                "days_offset": 98,
+                "vaccines": [
+                    {
+                        "code": "OPV_3",
+                        "name": "OPV 3rd Dose",
+                        "route": "Oral (2 drops)",
+                        "protects_against": "Polio Virus",
+                        "dose": "2 drops",
+                    },
+                    {
+                        "code": "PENTA_3",
+                        "name": "Pentavalent 3",
+                        "route": "Intramuscular (Left mid-thigh)",
+                        "protects_against": "Diphtheria, Pertussis, Tetanus, Hep B, Hib",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "ROTA_3",
+                        "name": "Rotavirus 3",
+                        "route": "Oral (5 drops)",
+                        "protects_against": "Rotaviral Diarrhea",
+                        "dose": "5 drops oral",
+                    },
+                    {
+                        "code": "FIPV_2",
+                        "name": "fIPV 2",
+                        "route": "Intradermal (Right upper arm)",
+                        "protects_against": "Polio Protection",
+                        "dose": "0.1 ml",
+                    },
+                    {
+                        "code": "PCV_2",
+                        "name": "PCV 2",
+                        "route": "Intramuscular (Right mid-thigh)",
+                        "protects_against": "Pneumococcal Pneumonia",
+                        "dose": "0.5 ml",
+                    },
+                ],
+            },
+            {
+                "milestone": "9–12 Months",
+                "days_offset": 270,
+                "vaccines": [
+                    {
+                        "code": "MR_1",
+                        "name": "Measles & Rubella 1 (MR 1)",
+                        "route": "Subcutaneous (Right upper arm)",
+                        "protects_against": "Measles (खसरा) & German Measles",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "PCV_BOOSTER",
+                        "name": "PCV Booster",
+                        "route": "Intramuscular (Right mid-thigh)",
+                        "protects_against": "Pneumonia Booster",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "VITA_1",
+                        "name": "Vitamin A (1st Dose)",
+                        "route": "Oral (1 ml)",
+                        "protects_against": "Night Blindness & Immune Health",
+                        "dose": "1 ml (1 lakh IU)",
+                    },
+                ],
+            },
+            {
+                "milestone": "16–24 Months",
+                "days_offset": 480,
+                "vaccines": [
+                    {
+                        "code": "MR_2",
+                        "name": "Measles & Rubella 2 (MR 2)",
+                        "route": "Subcutaneous (Right upper arm)",
+                        "protects_against": "Measles & Rubella Booster",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "DPT_BOOSTER_1",
+                        "name": "DPT 1st Booster",
+                        "route": "Intramuscular (Left mid-thigh)",
+                        "protects_against": "Diphtheria, Pertussis, Tetanus",
+                        "dose": "0.5 ml",
+                    },
+                    {
+                        "code": "OPV_BOOSTER",
+                        "name": "OPV Booster",
+                        "route": "Oral (2 drops)",
+                        "protects_against": "Polio Booster Protection",
+                        "dose": "2 drops",
+                    },
+                    {
+                        "code": "VITA_2",
+                        "name": "Vitamin A (2nd Dose)",
+                        "route": "Oral (2 ml)",
+                        "protects_against": "Night Blindness Prevention",
+                        "dose": "2 ml (2 lakh IU)",
+                    },
+                ],
+            },
+            {
+                "milestone": "5–6 Years",
+                "days_offset": 1825,
+                "vaccines": [
+                    {
+                        "code": "DPT_BOOSTER_2",
+                        "name": "DPT 2nd Booster",
+                        "route": "Intramuscular (Upper Arm)",
+                        "protects_against": "Diphtheria & Tetanus Booster",
+                        "dose": "0.5 ml",
+                    },
+                ],
+            },
+            {
+                "milestone": "10 & 16 Years",
+                "days_offset": 3650,
+                "vaccines": [
+                    {
+                        "code": "TD_10",
+                        "name": "Td (Tetanus & adult Diphtheria)",
+                        "route": "Intramuscular (Upper Arm)",
+                        "protects_against": "Tetanus (धनुर्वात) & Diphtheria",
+                        "dose": "0.5 ml",
+                    },
+                ],
+            },
+        ]
+
+        schedule_output = []
+        total_doses = 0
+        completed_count = 0
+        overdue_count = 0
+        due_now_count = 0
+
+        for m in UIP_MILESTONES:
+            target_date = dob + timedelta(days=m["days_offset"])
+            items = []
+
+            for vac in m["vaccines"]:
+                total_doses += 1
+                is_completed = vac["code"] in completed_codes
+
+                if is_completed:
+                    status_label = "COMPLETED"
+                    completed_count += 1
+                elif today < target_date:
+                    status_label = "UPCOMING"
+                elif today <= target_date + timedelta(days=28):
+                    status_label = "DUE_NOW"
+                    due_now_count += 1
+                else:
+                    status_label = "OVERDUE"
+                    overdue_count += 1
+
+                items.append({
+                    **vac,
+                    "target_date": target_date.strftime("%Y-%m-%d"),
+                    "status": status_label,
+                })
+
+            schedule_output.append({
+                "milestone": m["milestone"],
+                "target_date": target_date.strftime("%Y-%m-%d"),
+                "vaccines": items,
+            })
+
+        return Response(
+            {
+                "dob": dob.strftime("%Y-%m-%d"),
+                "current_age": age_display,
+                "child_info": child_info,
+                "summary": {
+                    "total_vaccines": total_doses,
+                    "completed": completed_count,
+                    "due_now": due_now_count,
+                    "overdue": overdue_count,
+                    "upcoming": total_doses - (completed_count + due_now_count + overdue_count),
+                },
+                "schedule": schedule_output,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChildProfileListCreateView(APIView):
+    """
+    Lists children for current user or creates a new child profile.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .models import ChildProfile
+        from .serializers import ChildProfileSerializer
+
+        children = ChildProfile.objects.filter(user=request.user)
+        serializer = ChildProfileSerializer(children, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        from .serializers import ChildProfileSerializer
+
+        serializer = ChildProfileSerializer(data=request.data)
+        if serializer.is_valid():
+            child = serializer.save(user=request.user)
+            return Response(ChildProfileSerializer(child).data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ChildProfileDetailView(APIView):
+    """
+    Retrieves or deletes a child profile.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_object(self, pk, user):
+        from .models import ChildProfile
+        try:
+            return ChildProfile.objects.get(pk=pk, user=user)
+        except ChildProfile.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        from .serializers import ChildProfileSerializer
+
+        child = self.get_object(pk, request.user)
+        if not child:
+            return Response({"error": "Child not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(ChildProfileSerializer(child).data, status=status.HTTP_200_OK)
+
+    def delete(self, request, pk):
+        child = self.get_object(pk, request.user)
+        if not child:
+            return Response({"error": "Child not found."}, status=status.HTTP_404_NOT_FOUND)
+        child.delete()
+        return Response({"message": "Child profile removed."}, status=status.HTTP_200_OK)
+
+
+class ToggleVaccineDoseView(APIView):
+    """
+    Marks a vaccine dose as COMPLETED or PENDING for a child profile.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, child_id, code):
+        from django.utils import timezone
+        from .models import ChildProfile, VaccineDoseRecord
+        from .serializers import VaccineDoseRecordSerializer
+
+        try:
+            child = ChildProfile.objects.get(id=child_id, user=request.user)
+        except ChildProfile.DoesNotExist:
+            return Response({"error": "Child not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        stat = request.data.get("status", "COMPLETED").upper()
+        if stat not in ["COMPLETED", "PENDING", "SKIPPED"]:
+            stat = "COMPLETED"
+
+        given_date = request.data.get("given_date") or timezone.localdate()
+        admin_at = request.data.get("administered_at", "")
+        notes = request.data.get("notes", "")
+
+        record, _ = VaccineDoseRecord.objects.update_or_create(
+            child=child,
+            vaccine_code=code.strip().upper(),
+            defaults={
+                "status": stat,
+                "given_date": given_date if stat == "COMPLETED" else None,
+                "administered_at": admin_at,
+                "notes": notes,
+            },
+        )
+
+        return Response(
+            {
+                "message": f"Vaccine {code} marked as {stat}.",
+                "record": VaccineDoseRecordSerializer(record).data,
+            },
+            status=status.HTTP_200_OK,
+        )

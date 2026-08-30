@@ -208,6 +208,29 @@ export const api = {
     const qs = query.toString();
     return request(`/documents/emergency/facilities/${qs ? `?${qs}` : ""}`, { auth: false });
   },
+
+  // Preventive Health Education & Maternal/Child Care
+  getEducationGuides: () => request("/documents/education/guides/", { auth: false }),
+  getImmunizationSchedule: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.dob) query.set("dob", params.dob);
+    if (params.child_id) query.set("child_id", params.child_id);
+    const qs = query.toString();
+    return request(`/documents/education/immunization/${qs ? `?${qs}` : ""}`, { auth: false });
+  },
+  getChildrenProfiles: () => request("/documents/education/children/"),
+  createChildProfile: (data) =>
+    request("/documents/education/children/", {
+      method: "POST",
+      body: data,
+    }),
+  deleteChildProfile: (id) =>
+    request(`/documents/education/children/${id}/`, { method: "DELETE" }),
+  toggleVaccineDose: (childId, code, data = {}) =>
+    request(`/documents/education/children/${childId}/doses/${code}/`, {
+      method: "POST",
+      body: data,
+    }),
 };
 
 export { ApiError };

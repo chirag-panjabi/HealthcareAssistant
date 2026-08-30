@@ -9,6 +9,7 @@ import DocumentDetail from "./pages/DocumentDetail";
 import Understand from "./pages/Understand";
 import Reminders from "./pages/Reminders";
 import Emergency from "./pages/Emergency";
+import Education from "./pages/Education";
 import Profile from "./pages/Profile";
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/understand" element={<Understand />} />
           <Route path="/reminders" element={<Reminders />} />
           <Route path="/emergency" element={<Emergency />} />
+          <Route path="/education" element={<Education />} />
           <Route path="/profile" element={<Profile />} />
         </Route>
 

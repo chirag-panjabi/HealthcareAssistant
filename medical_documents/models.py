@@ -216,3 +216,57 @@ class HealthcareFacility(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.facility_type}) - {self.district}, {self.state}"
+
+
+class ChildProfile(models.Model):
+    GENDER_CHOICES = [
+        ("M", "Boy (लड़का)"),
+        ("F", "Girl (लड़की)"),
+        ("OTHER", "Other"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="children"
+    )
+    name = models.CharField(max_length=150)
+    date_of_birth = models.DateField()
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, default="M")
+    birth_weight_kg = models.FloatField(null=True, blank=True)
+    blood_group = models.CharField(max_length=10, blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date_of_birth"]
+
+    def __str__(self):
+        return f"{self.name} (b. {self.date_of_birth}) - Parent: {self.user.username}"
+
+
+class VaccineDoseRecord(models.Model):
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("COMPLETED", "Completed"),
+        ("SKIPPED", "Skipped"),
+    ]
+
+    child = models.ForeignKey(
+        ChildProfile, on_delete=models.CASCADE, related_name="vaccine_doses"
+    )
+    vaccine_code = models.CharField(max_length=50)  # e.g. "BCG", "OPV_0", "PENTA_1"
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="PENDING"
+    )
+    given_date = models.DateField(null=True, blank=True)
+    administered_at = models.CharField(
+        max_length=255, blank=True, null=True, help_text="PHC / Hospital / Camp"
+    )
+    notes = models.CharField(max_length=255, blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("child", "vaccine_code")
+        ordering = ["vaccine_code"]
+
+    def __str__(self):
+        return f"{self.child.name} - {self.vaccine_code}: {self.status}"

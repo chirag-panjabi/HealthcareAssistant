@@ -18,6 +18,11 @@ from .views import (
     EmergencyHotlinesView,
     FirstAidProtocolsView,
     NearbyFacilitiesView,
+    HealthEducationGuidesView,
+    ImmunizationScheduleView,
+    ChildProfileListCreateView,
+    ChildProfileDetailView,
+    ToggleVaccineDoseView,
 )
 
 urlpatterns = [
@@ -47,4 +52,10 @@ urlpatterns = [
     path("emergency/hotlines/", EmergencyHotlinesView.as_view(), name="emergency-hotlines"),
     path("emergency/first-aid/", FirstAidProtocolsView.as_view(), name="emergency-first-aid"),
     path("emergency/facilities/", NearbyFacilitiesView.as_view(), name="emergency-facilities"),
+    # Health Education & Maternal/Child Care Routes
+    path("education/guides/", HealthEducationGuidesView.as_view(), name="education-guides"),
+    path("education/immunization/", ImmunizationScheduleView.as_view(), name="education-immunization"),
+    path("education/children/", ChildProfileListCreateView.as_view(), name="education-children"),
+    path("education/children/<int:pk>/", ChildProfileDetailView.as_view(), name="education-child-detail"),
+    path("education/children/<int:child_id>/doses/<str:code>/", ToggleVaccineDoseView.as_view(), name="education-toggle-dose"),
 ]

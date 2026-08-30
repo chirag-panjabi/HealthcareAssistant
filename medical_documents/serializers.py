@@ -186,3 +186,44 @@ class HealthcareFacilitySerializer(serializers.ModelSerializer):
             "services_offered",
             "distance_km",
         ]
+
+
+class VaccineDoseRecordSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import VaccineDoseRecord
+        model = VaccineDoseRecord
+        fields = [
+            "id",
+            "vaccine_code",
+            "status",
+            "given_date",
+            "administered_at",
+            "notes",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "updated_at"]
+
+
+class ChildProfileSerializer(serializers.ModelSerializer):
+    vaccine_doses = VaccineDoseRecordSerializer(many=True, read_only=True)
+    completed_doses_count = serializers.SerializerMethodField()
+
+    class Meta:
+        from .models import ChildProfile
+        model = ChildProfile
+        fields = [
+            "id",
+            "name",
+            "date_of_birth",
+            "gender",
+            "birth_weight_kg",
+            "blood_group",
+            "notes",
+            "created_at",
+            "vaccine_doses",
+            "completed_doses_count",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+    def get_completed_doses_count(self, obj):
+        return obj.vaccine_doses.filter(status="COMPLETED").count()

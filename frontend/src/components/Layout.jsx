@@ -6,7 +6,8 @@ const TABS = [
   { to: "/understand", label: "Health Assistant", num: "02" },
   { to: "/reminders", label: "Reminders", num: "03" },
   { to: "/emergency", label: "Emergency", num: "04", isEmergency: true },
-  { to: "/profile", label: "Profile", num: "05" },
+  { to: "/education", label: "Health Education", num: "05" },
+  { to: "/profile", label: "Profile", num: "06" },
 ];
 
 export default function Layout() {
