@@ -247,6 +247,20 @@ export default function DocumentDetail() {
     }
   };
 
+  const [syncingReminders, setSyncingReminders] = useState(false);
+
+  const handleSyncToReminders = async () => {
+    setSyncingReminders(true);
+    setError("");
+    try {
+      await api.syncMedicationsFromDocument(id);
+      navigate("/reminders");
+    } catch (err) {
+      setError(err.message || "Failed to sync medications to reminders.");
+      setSyncingReminders(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!confirm("Are you sure you want to delete this document? This cannot be undone.")) return;
     try {
@@ -357,6 +371,17 @@ export default function DocumentDetail() {
             >
               <span>💬 Ask AI Assistant</span>
             </Link>
+          )}
+          {isCompleted && medications.length > 0 && (
+            <button
+              className="btn-secondary"
+              type="button"
+              onClick={handleSyncToReminders}
+              disabled={syncingReminders}
+              title="Add all medicines from this prescription into your daily reminders"
+            >
+              ⏰ {syncingReminders ? "Syncing..." : "Add to Reminders"}
+            </button>
           )}
           {isCompleted && (
             <button
@@ -618,7 +643,16 @@ export default function DocumentDetail() {
                     </span>
                   </div>
 
-                  <div className="no-print">
+                  <div className="no-print" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <button
+                      className="btn-secondary"
+                      type="button"
+                      onClick={handleSyncToReminders}
+                      disabled={syncingReminders}
+                      style={{ fontSize: "12px", padding: "6px 12px" }}
+                    >
+                      ⏰ {syncingReminders ? "Syncing..." : "Add to Reminders"}
+                    </button>
                     <VoicePlayer
                       text={generateMedicationSpeechText(medications, doc.translated_language || selectedLang)}
                       language={doc.translated_language || selectedLang}
@@ -690,9 +724,38 @@ export default function DocumentDetail() {
                           <strong>Purpose:</strong> {med.purpose_or_notes}
                         </div>
                       )}
+
+                      {med.expected_effects && (
+                        <div className="med-effects-snippet" style={{ fontSize: "12px", color: "#065f46", background: "#f0fdf4", padding: "6px 8px", borderRadius: "4px", marginTop: "4px" }}>
+                          ✨ <strong>Effects & Benefits:</strong> {med.expected_effects}
+                        </div>
+                      )}
+
+                      {med.possible_side_effects && (
+                        <div className="med-side-effects-snippet" style={{ fontSize: "11.5px", color: "#92400e", background: "#fef3c7", padding: "4px 8px", borderRadius: "4px", marginTop: "4px" }}>
+                          ℹ️ <strong>Expected Bodily Effects:</strong> {med.possible_side_effects}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
+
+                {structured.medication_effects_summary && (
+                  <div className="med-effects-summary-card" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "14px 18px", borderRadius: "var(--radius-md)", marginTop: "16px" }}>
+                    <h4 style={{ color: "#065f46", margin: "0 0 6px", display: "flex", alignItems: "center", gap: "6px", fontSize: "14px" }}>
+                      <span>✨ Expected Healing Effects & Recovery Relief</span>
+                    </h4>
+                    {Array.isArray(structured.medication_effects_summary) ? (
+                      <ul style={{ margin: 0, paddingLeft: 20, color: "#065f46", fontSize: "13px" }}>
+                        {structured.medication_effects_summary.map((eff, i) => (
+                          <li key={i}>{eff}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p style={{ margin: 0, color: "#065f46", fontSize: "13px" }}>{structured.medication_effects_summary}</p>
+                    )}
+                  </div>
+                )}
               </section>
             )}
 

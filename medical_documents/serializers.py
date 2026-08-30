@@ -117,3 +117,72 @@ class HealthChatMessageSerializer(serializers.ModelSerializer):
         model = HealthChatMessage
         fields = ["id", "sender", "query_text", "response_data", "created_at"]
         read_only_fields = ["id", "created_at"]
+
+
+class MedicationScheduleSerializer(serializers.ModelSerializer):
+    document_name = serializers.CharField(source="document.document_name", read_only=True)
+
+    class Meta:
+        from .models import MedicationSchedule
+        model = MedicationSchedule
+        fields = [
+            "id",
+            "document",
+            "document_name",
+            "medicine_name",
+            "dosage",
+            "meal_instruction",
+            "duration",
+            "timing_morning",
+            "timing_afternoon",
+            "timing_night",
+            "morning_time",
+            "afternoon_time",
+            "night_time",
+            "start_date",
+            "end_date",
+            "is_active",
+            "purpose_or_notes",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+
+class DoseLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import DoseLog
+        model = DoseLog
+        fields = ["id", "schedule", "date", "slot", "status", "taken_at", "notes"]
+        read_only_fields = ["id"]
+
+
+class LogDoseRequestSerializer(serializers.Serializer):
+    schedule_id = serializers.IntegerField()
+    date = serializers.DateField(required=False)
+    slot = serializers.ChoiceField(choices=["morning", "afternoon", "night"])
+    status = serializers.ChoiceField(choices=["PENDING", "TAKEN", "SKIPPED"])
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class HealthcareFacilitySerializer(serializers.ModelSerializer):
+    distance_km = serializers.FloatField(read_only=True, required=False)
+
+    class Meta:
+        from .models import HealthcareFacility
+        model = HealthcareFacility
+        fields = [
+            "id",
+            "name",
+            "facility_type",
+            "state",
+            "district",
+            "address",
+            "pincode",
+            "phone",
+            "emergency_available",
+            "latitude",
+            "longitude",
+            "open_hours",
+            "services_offered",
+            "distance_km",
+        ]

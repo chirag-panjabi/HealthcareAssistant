@@ -114,3 +114,105 @@ class HealthChatMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender}: {self.query_text[:40]}"
+
+
+class MedicationSchedule(models.Model):
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="medication_schedules"
+    )
+    document = models.ForeignKey(
+        MedicalDocument,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="medication_schedules",
+    )
+    medicine_name = models.CharField(max_length=255)
+    dosage = models.CharField(max_length=100, default="1 tablet")
+    meal_instruction = models.CharField(
+        max_length=50,
+        default="after_food",
+        help_text="before_food | after_food | with_food | anytime",
+    )
+    duration = models.CharField(max_length=100, blank=True, default="5 days")
+    timing_morning = models.BooleanField(default=False)
+    timing_afternoon = models.BooleanField(default=False)
+    timing_night = models.BooleanField(default=False)
+    morning_time = models.TimeField(default="08:00")
+    afternoon_time = models.TimeField(default="13:30")
+    night_time = models.TimeField(default="20:30")
+    start_date = models.DateField(auto_now_add=True)
+    end_date = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    purpose_or_notes = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.medicine_name} ({self.dosage}) - {self.user.username}"
+
+
+class DoseLog(models.Model):
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("TAKEN", "Taken"),
+        ("SKIPPED", "Skipped"),
+    ]
+
+    schedule = models.ForeignKey(
+        MedicationSchedule, on_delete=models.CASCADE, related_name="dose_logs"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="dose_logs"
+    )
+    date = models.DateField()
+    slot = models.CharField(max_length=20)  # 'morning', 'afternoon', 'night'
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="PENDING"
+    )
+    taken_at = models.DateTimeField(null=True, blank=True)
+    notes = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        unique_together = ("schedule", "date", "slot")
+        ordering = ["-date", "slot"]
+
+    def __str__(self):
+        return f"{self.schedule.medicine_name} - {self.slot} on {self.date}: {self.status}"
+
+
+class HealthcareFacility(models.Model):
+    FACILITY_TYPES = [
+        ("PHC", "Primary Health Centre (PHC)"),
+        ("CHC", "Community Health Centre (CHC)"),
+        ("SUB_CENTRE", "Health Sub-Centre"),
+        ("HOSPITAL", "District / Sub-District Hospital"),
+        ("PHARMACY", "24/7 Medical / Jan Aushadhi"),
+    ]
+
+    name = models.CharField(max_length=255)
+    facility_type = models.CharField(max_length=50, choices=FACILITY_TYPES, default="PHC")
+    state = models.CharField(max_length=100)
+    district = models.CharField(max_length=100)
+    address = models.TextField()
+    pincode = models.CharField(max_length=10, blank=True, null=True)
+    phone = models.CharField(max_length=50, default="108")
+    emergency_available = models.BooleanField(default=True)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    open_hours = models.CharField(max_length=100, default="24/7 Emergency")
+    services_offered = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="List of available emergency services, e.g. Anti-Snake Venom, Maternity, Ambulance",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["district", "name"]
+        verbose_name_plural = "Healthcare facilities"
+
+    def __str__(self):
+        return f"{self.name} ({self.facility_type}) - {self.district}, {self.state}"

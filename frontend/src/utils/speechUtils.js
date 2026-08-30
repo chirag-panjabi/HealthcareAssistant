@@ -276,6 +276,13 @@ export function resumeSpeaking() {
 }
 
 /**
+ * Checks if browser speech synthesis is currently speaking
+ */
+export function isSpeaking() {
+  return isSpeechSupported() && (window.speechSynthesis.speaking || speechQueueActive);
+}
+
+/**
  * Helper to select the most compatible voice and language tag
  */
 function resolveVoiceAndLanguage(targetLangCode) {

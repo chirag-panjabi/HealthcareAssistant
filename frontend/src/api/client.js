@@ -175,6 +175,39 @@ export const api = {
   getHealthAssistantHistory: () => request("/documents/assistant/history/"),
   clearHealthAssistantHistory: () =>
     request("/documents/assistant/clear/", { method: "POST" }),
+
+  // Medication Management & Daily Reminders
+  getTodayMedications: () => request("/documents/medications/today/"),
+  logDoseStatus: ({ schedule_id, date, slot, status, notes }) =>
+    request("/documents/medications/log/", {
+      method: "POST",
+      body: { schedule_id, date, slot, status, notes },
+    }),
+  getMedicationSchedules: () => request("/documents/medications/schedules/"),
+  createMedicationSchedule: (data) =>
+    request("/documents/medications/schedules/", {
+      method: "POST",
+      body: data,
+    }),
+  deleteMedicationSchedule: (id) =>
+    request(`/documents/medications/schedules/${id}/`, { method: "DELETE" }),
+  syncMedicationsFromDocument: (docId) =>
+    request(`/documents/medications/sync/${docId}/`, { method: "POST" }),
+
+  // Emergency Assistance & Nearby Facility Locator
+  getEmergencyHotlines: () => request("/documents/emergency/hotlines/", { auth: false }),
+  getFirstAidProtocols: () => request("/documents/emergency/first-aid/", { auth: false }),
+  getNearbyFacilities: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.lat != null) query.set("lat", params.lat);
+    if (params.lng != null) query.set("lng", params.lng);
+    if (params.district) query.set("district", params.district);
+    if (params.state) query.set("state", params.state);
+    if (params.type) query.set("type", params.type);
+    if (params.search) query.set("search", params.search);
+    const qs = query.toString();
+    return request(`/documents/emergency/facilities/${qs ? `?${qs}` : ""}`, { auth: false });
+  },
 };
 
 export { ApiError };

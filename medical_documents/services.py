@@ -29,25 +29,31 @@ Analyze the provided medical document image and return a valid JSON object match
       },
       "meal_instruction": "before_food | after_food | with_food | anytime",
       "duration": "e.g., 5 days, 1 month, or as needed",
-      "purpose_or_notes": "Simple reason for this medicine (e.g., for throat infection)"
+      "purpose_or_notes": "Main medical reason for this medicine (e.g., antibiotic for bacterial throat infection)",
+      "expected_effects": "Therapeutic effects and benefits on the body (e.g., stops bacterial growth, reduces throat swelling, provides fever relief)",
+      "possible_side_effects": "Common mild bodily effects or precautions (e.g., mild drowsiness, loose stools if taken without yogurt/food, harmless urine color changes)"
     }
+  ],
+  "medication_effects_summary": [
+    "Clear, reassuring summary of how the prescribed medicines work together to heal the patient, relieve symptoms, and what improvements they should notice."
   ],
   "doctor_advice": [
     "List of doctor instructions, lifestyle advice, or home care guidelines."
   ],
   "precautions_and_warnings": [
-    "Important safety precautions, side effects, what to avoid (e.g., do not take with milk, avoid alcohol)."
+    "Important safety precautions, side effects, what to avoid (e.g., do not take with milk, avoid alcohol, finish full antibiotic course)."
   ],
   "follow_up": "Follow-up schedule or when to visit doctor again (or null)",
-  "simplified_explanation": "A complete, warm, easy-to-understand explanation in simple English. Explain the condition in everyday words (no complex Latin/medical jargon), how to take each medicine, daily schedule, and what to watch out for.",
-  "translated_explanation": "Translate the simplified_explanation into the target language requested by the user. Use simple, rural-friendly, colloquial phrasing and natural everyday words so a patient or elder in a village can immediately understand it with zero confusion. Do not use overly formal or bookish Sanskritized/academic vocabulary."
+  "simplified_explanation": "A complete, warm, easy-to-understand explanation in simple English. Explain the condition in everyday words (no complex Latin/medical jargon), explain what each medicine does and its positive healing effects on the body, how to take each medicine, daily schedule, and what to watch out for.",
+  "translated_explanation": "Translate the simplified_explanation into the target language requested by the user. Clearly mention the healing effects and purpose of each medicine in simple, rural-friendly, colloquial phrasing and natural everyday words so a patient or elder in a village can immediately understand it with zero confusion. Do not use overly formal or bookish Sanskritized/academic vocabulary."
 }
 
 CRITICAL RULES:
 1. Handle doctor handwriting carefully. If a word is partially legible, infer the standard medical term and dosage.
-2. Translate Latin abbreviations into practical daily routines (e.g., '1-0-1' or 'BD' -> Morning & Night after food; 'OD' -> Once daily; 'TDS' -> Morning, Afternoon, Night; 'SOS' -> Only when needed).
-3. In 'translated_explanation', adapt the text to the target language naturally and colloquially.
-4. Output MUST be purely valid JSON with no markdown backticks around it or standard ```json codeblock.
+2. Always describe the therapeutic effects and purpose for each medicine so the patient understands WHY they are taking it and HOW it will make them feel better.
+3. Translate Latin abbreviations into practical daily routines (e.g., '1-0-1' or 'BD' -> Morning & Night after food; 'OD' -> Once daily; 'TDS' -> Morning, Afternoon, Night; 'SOS' -> Only when needed).
+4. In 'translated_explanation', adapt the text to the target language naturally and colloquially.
+5. Output MUST be purely valid JSON with no markdown backticks around it or standard ```json codeblock.
 """
 
 TRANSLATION_SYSTEM_PROMPT = """You are a compassionate medical translator specializing in explaining health information to rural and local communities.
