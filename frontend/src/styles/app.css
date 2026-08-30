@@ -13,6 +13,12 @@
   padding: 28px 0 20px;
   display: flex;
   flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow-y: auto;
+  z-index: 100;
 }
 
 .brand {
@@ -563,6 +569,54 @@
 }
 
 @media (max-width: 768px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+  }
+
+  .tab-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    gap: 4px;
+  }
+
+  .tab-link {
+    margin-right: 0;
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .tab-link.active {
+    transform: none;
+  }
+
+  .sidebar-sos-box {
+    margin: 8px 0 0;
+    padding: 0;
+  }
+
+  .sidebar-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0 0;
+    margin-top: 8px;
+  }
+
+  .main-area {
+    padding: 20px 16px 40px;
+  }
+
   .upload-card {
     flex-direction: column;
     align-items: stretch;
@@ -3019,7 +3073,7 @@
 
 /* Emergency Page Main Container */
 .emergency-page-container {
-  padding: 24px 28px 48px;
+  padding: 0;
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: hidden;
@@ -3834,7 +3888,7 @@
 /* ========================================================================= */
 
 .education-page-container {
-  padding: 24px 28px 48px;
+  padding: 0;
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: hidden;

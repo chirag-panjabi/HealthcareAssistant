@@ -49,7 +49,7 @@ export default function Profile() {
   return (
     <div>
       <div className="page-header">
-        <div className="page-eyebrow">03 &middot; Patient record</div>
+        <div className="page-eyebrow">06 &middot; Patient record</div>
         <h1>Profile</h1>
         <p className="page-sub">
           This is what's on file. Update it any time &mdash; your preferred language is
