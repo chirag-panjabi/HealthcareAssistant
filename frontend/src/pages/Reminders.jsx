@@ -216,7 +216,7 @@ export default function Reminders() {
           <div className="sync-banner-text">
             <span className="sync-icon">⚡</span>
             <div>
-              <strong>Quick Sync from Prescription:</strong>
+              <strong>Quick Sync from Prescription</strong>
               <div className="sync-sub">Auto-extract schedules, meal instructions & duration in 1-click.</div>
             </div>
           </div>
@@ -227,6 +227,7 @@ export default function Reminders() {
               value={syncDocId}
               onChange={(e) => setSyncDocId(e.target.value)}
               disabled={isSyncing}
+              aria-label="Select prescription to sync"
             >
               <option value="">Select a prescription to sync...</option>
               {userDocs.map((doc) => {
@@ -245,7 +246,7 @@ export default function Reminders() {
               disabled={!syncDocId || isSyncing}
               onClick={() => handleSyncDocument(syncDocId)}
             >
-              {isSyncing ? "Syncing..." : "Sync Medicines"}
+              {isSyncing ? "Syncing..." : "⚡ Sync Medicines"}
             </button>
           </div>
         </div>
@@ -319,15 +320,15 @@ export default function Reminders() {
           <p>Loading your daily medication schedule...</p>
         </div>
       ) : summary.total_doses === 0 ? (
-        <div className="empty-state" style={{ margin: "24px 0" }}>
+        <div className="empty-state reminders-empty-card">
           <div className="empty-icon">💊</div>
           <h3>No Active Medication Schedules</h3>
           <p>
             You have not added any medicines to your daily reminder list yet.
           </p>
-          <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 16 }}>
+          <div className="empty-state-actions">
             <Link to="/documents" className="btn btn-outline">
-              📑 View Prescriptions
+              📋 View Prescriptions
             </Link>
             <button
               className="btn btn-primary"
@@ -449,8 +450,10 @@ export default function Reminders() {
       {schedules.length > 0 && (
         <div className="active-schedules-card">
           <div className="schedules-card-header">
-            <h3>📑 All Active Medicine Schedules ({schedules.length})</h3>
-            <span className="text-muted-xs">Manage ongoing prescriptions and dosages</span>
+            <div>
+              <h3>📑 All Active Medicine Schedules ({schedules.length})</h3>
+              <div className="text-muted-xs">Manage ongoing prescriptions, time slots, and duration</div>
+            </div>
           </div>
 
           <div className="table-responsive">
@@ -481,7 +484,7 @@ export default function Reminders() {
                       </span>
                     </td>
                     <td>
-                      <div style={{ display: "flex", gap: 4 }}>
+                      <div className="table-slot-pills">
                         {s.timing_morning && <span className="time-pill">☀️ Morning</span>}
                         {s.timing_afternoon && <span className="time-pill">🌤️ Afternoon</span>}
                         {s.timing_night && <span className="time-pill">🌙 Night</span>}
@@ -509,13 +512,20 @@ export default function Reminders() {
       {/* Add Custom Medicine Modal */}
       {showAddModal && (
         <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content modal-medicine-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>+ Add Custom Medication Reminder</h3>
+              <div className="modal-title-group">
+                <span className="modal-icon-badge">💊</span>
+                <div>
+                  <h3 className="modal-title">Add Custom Medication Reminder</h3>
+                  <p className="modal-sub">Set up daily dose times, meal rules, and reminders.</p>
+                </div>
+              </div>
               <button
                 type="button"
                 className="modal-close"
                 onClick={() => setShowAddModal(false)}
+                aria-label="Close modal"
               >
                 ✕
               </button>
@@ -523,8 +533,11 @@ export default function Reminders() {
 
             <form onSubmit={handleCreateCustomMed} className="modal-form">
               <div className="form-group">
-                <label className="form-label">Medicine Name *</label>
+                <label className="form-label" htmlFor="medName">
+                  Medicine Name <span className="req-star">*</span>
+                </label>
                 <input
+                  id="medName"
                   type="text"
                   className="form-input"
                   placeholder="e.g. Paracetamol 500mg, Metformin 500mg"
@@ -533,13 +546,15 @@ export default function Reminders() {
                     setCustomMed({ ...customMed, medicine_name: e.target.value })
                   }
                   required
+                  autoFocus
                 />
               </div>
 
-              <div className="form-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="form-row-2">
                 <div className="form-group">
-                  <label className="form-label">Dosage</label>
+                  <label className="form-label" htmlFor="medDosage">Dosage</label>
                   <input
+                    id="medDosage"
                     type="text"
                     className="form-input"
                     placeholder="e.g. 1 tablet, 5ml syrup"
@@ -549,9 +564,10 @@ export default function Reminders() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Food Timing Rule</label>
+                  <label className="form-label" htmlFor="mealRule">Food Timing Rule</label>
                   <select
-                    className="form-input"
+                    id="mealRule"
+                    className="form-input form-select"
                     value={customMed.meal_instruction}
                     onChange={(e) =>
                       setCustomMed({ ...customMed, meal_instruction: e.target.value })
@@ -566,60 +582,96 @@ export default function Reminders() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Daily Dose Slots *</label>
-                <div style={{ display: "flex", gap: 16, marginTop: 4 }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                <label className="form-label">
+                  Daily Dose Slots <span className="req-star">*</span>
+                </label>
+                <div className="slots-toggle-grid">
+                  <label className={`slot-toggle-card ${customMed.timing_morning ? "active" : ""}`}>
                     <input
                       type="checkbox"
+                      className="sr-only"
                       checked={customMed.timing_morning}
                       onChange={(e) =>
                         setCustomMed({ ...customMed, timing_morning: e.target.checked })
                       }
                     />
-                    ☀️ Morning (08:00 AM)
+                    <div className="slot-toggle-header">
+                      <span className="slot-emoji">☀️</span>
+                      <strong className="slot-name">Morning</strong>
+                    </div>
+                    <span className="slot-time">08:00 AM</span>
+                    <span className="slot-check-indicator">{customMed.timing_morning ? "✓ Selected" : "+ Add"}</span>
                   </label>
 
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                  <label className={`slot-toggle-card ${customMed.timing_afternoon ? "active" : ""}`}>
                     <input
                       type="checkbox"
+                      className="sr-only"
                       checked={customMed.timing_afternoon}
                       onChange={(e) =>
                         setCustomMed({ ...customMed, timing_afternoon: e.target.checked })
                       }
                     />
-                    🌤️ Afternoon (01:30 PM)
+                    <div className="slot-toggle-header">
+                      <span className="slot-emoji">🌤️</span>
+                      <strong className="slot-name">Afternoon</strong>
+                    </div>
+                    <span className="slot-time">01:30 PM</span>
+                    <span className="slot-check-indicator">{customMed.timing_afternoon ? "✓ Selected" : "+ Add"}</span>
                   </label>
 
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                  <label className={`slot-toggle-card ${customMed.timing_night ? "active" : ""}`}>
                     <input
                       type="checkbox"
+                      className="sr-only"
                       checked={customMed.timing_night}
                       onChange={(e) =>
                         setCustomMed({ ...customMed, timing_night: e.target.checked })
                       }
                     />
-                    🌙 Night (08:30 PM)
+                    <div className="slot-toggle-header">
+                      <span className="slot-emoji">🌙</span>
+                      <strong className="slot-name">Night</strong>
+                    </div>
+                    <span className="slot-time">08:30 PM</span>
+                    <span className="slot-check-indicator">{customMed.timing_night ? "✓ Selected" : "+ Add"}</span>
                   </label>
                 </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label">Duration</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. 5 days, 1 month, Ongoing"
-                  value={customMed.duration}
-                  onChange={(e) => setCustomMed({ ...customMed, duration: e.target.value })}
-                />
+                <label className="form-label" htmlFor="medDuration">Course Duration</label>
+                <div className="duration-input-wrapper">
+                  <input
+                    id="medDuration"
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. 5 days, 1 month, Ongoing"
+                    value={customMed.duration}
+                    onChange={(e) => setCustomMed({ ...customMed, duration: e.target.value })}
+                  />
+                  <div className="duration-quick-chips">
+                    {["3 days", "5 days", "7 days", "14 days", "1 month", "Ongoing"].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`chip-btn ${customMed.duration === d ? "chip-active" : ""}`}
+                        onClick={() => setCustomMed({ ...customMed, duration: d })}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label">Doctor Notes / Instructions</label>
+                <label className="form-label" htmlFor="medNotes">Doctor Notes / Special Instructions</label>
                 <textarea
-                  className="form-input"
+                  id="medNotes"
+                  className="form-input form-textarea"
                   rows={2}
-                  placeholder="e.g. Take with warm water. Avoid dairy."
+                  placeholder="e.g. Take with warm water. Avoid milk or citrus."
                   value={customMed.purpose_or_notes}
                   onChange={(e) =>
                     setCustomMed({ ...customMed, purpose_or_notes: e.target.value })
@@ -627,7 +679,7 @@ export default function Reminders() {
                 />
               </div>
 
-              <div className="modal-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
+              <div className="modal-actions">
                 <button
                   type="button"
                   className="btn btn-outline"
@@ -635,8 +687,8 @@ export default function Reminders() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  Save Reminder
+                <button type="submit" className="btn btn-primary btn-save-med">
+                  <span>✓</span> Save Medicine Reminder
                 </button>
               </div>
             </form>
