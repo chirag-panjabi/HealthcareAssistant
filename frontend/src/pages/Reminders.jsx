@@ -450,53 +450,97 @@ export default function Reminders() {
       {schedules.length > 0 && (
         <div className="active-schedules-card">
           <div className="schedules-card-header">
-            <div>
-              <h3>📑 All Active Medicine Schedules ({schedules.length})</h3>
-              <div className="text-muted-xs">Manage ongoing prescriptions, time slots, and duration</div>
+            <div className="schedules-title-group">
+              <span className="schedules-header-icon">📑</span>
+              <div>
+                <div className="schedules-title-row">
+                  <h3>All Active Medicine Schedules</h3>
+                  <span className="schedules-count-badge">
+                    {schedules.length} Schedule{schedules.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <p className="schedules-sub">
+                  Overview of all ongoing prescriptions, dosages, timing slots, and duration.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setShowAddModal(true)}
+            >
+              + Add Custom Medicine
+            </button>
           </div>
 
           <div className="table-responsive">
-            <table className="data-table">
+            <table className="data-table schedules-table">
               <thead>
                 <tr>
-                  <th>Medicine</th>
-                  <th>Dosage</th>
-                  <th>Food Rule</th>
-                  <th>Daily Slots</th>
-                  <th>Duration</th>
-                  <th>Actions</th>
+                  <th style={{ width: "26%" }}>Medicine</th>
+                  <th style={{ width: "14%" }}>Dosage</th>
+                  <th style={{ width: "18%" }}>Food Rule</th>
+                  <th style={{ width: "22%" }}>Daily Slots</th>
+                  <th style={{ width: "12%" }}>Duration</th>
+                  <th style={{ width: "8%", textAlign: "center" }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {schedules.map((s) => (
                   <tr key={s.id}>
-                    <td>
-                      <strong>{s.medicine_name}</strong>
-                      {s.document_name && (
-                        <div className="text-muted-xs">From: {s.document_name}</div>
-                      )}
+                    <td className="cell-med-info">
+                      <div className="med-info-wrapper">
+                        <span className="med-avatar">💊</span>
+                        <div>
+                          <strong className="med-table-name">{s.medicine_name}</strong>
+                          {s.document_name ? (
+                            <div className="med-source-tag">From: {s.document_name}</div>
+                          ) : (
+                            <div className="med-source-tag manual">Custom Added</div>
+                          )}
+                        </div>
+                      </div>
                     </td>
-                    <td>{s.dosage}</td>
+                    <td>
+                      <span className="dosage-pill">{s.dosage || "1 dose"}</span>
+                    </td>
                     <td>
                       <span className={`dose-tag meal ${s.meal_instruction}`}>
-                        {s.meal_instruction === "before_food" ? "Before Food" : "After Food"}
+                        {s.meal_instruction === "before_food" && "⚠️ Empty Stomach"}
+                        {s.meal_instruction === "after_food" && "🍽️ After Food"}
+                        {s.meal_instruction === "with_food" && "🥣 With Food"}
+                        {s.meal_instruction === "anytime" && "🕒 Anytime"}
+                        {!["before_food", "after_food", "with_food", "anytime"].includes(s.meal_instruction) && s.meal_instruction}
                       </span>
                     </td>
                     <td>
                       <div className="table-slot-pills">
-                        {s.timing_morning && <span className="time-pill">☀️ Morning</span>}
-                        {s.timing_afternoon && <span className="time-pill">🌤️ Afternoon</span>}
-                        {s.timing_night && <span className="time-pill">🌙 Night</span>}
+                        {s.timing_morning && (
+                          <span className="time-pill morning" title="Morning 08:00 AM">
+                            ☀️ Morning
+                          </span>
+                        )}
+                        {s.timing_afternoon && (
+                          <span className="time-pill afternoon" title="Afternoon 01:30 PM">
+                            🌤️ Afternoon
+                          </span>
+                        )}
+                        {s.timing_night && (
+                          <span className="time-pill night" title="Night 08:30 PM">
+                            🌙 Night
+                          </span>
+                        )}
                       </div>
                     </td>
-                    <td>{s.duration || "5 days"}</td>
                     <td>
+                      <span className="duration-pill">⏳ {s.duration || "5 days"}</span>
+                    </td>
+                    <td style={{ textAlign: "center" }}>
                       <button
                         type="button"
-                        className="btn-danger-ghost btn-sm"
+                        className="btn-danger-ghost btn-table-delete"
                         onClick={() => handleDeleteSchedule(s.id, s.medicine_name)}
-                        title="Delete reminder"
+                        title="Delete reminder schedule"
                       >
                         🗑️ Delete
                       </button>
